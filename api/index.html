@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOVA VORTEX</title>
+<meta name="claude:search" content="موقع نقابة NOVA VORTEX للأنمي: متجر كروت وبنك للأعضاء بتصميم فضائي. تشترين من المتجر وتشوفين الرصيد والعمليات في البنك..">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="top">
+<div class="bar wrap">
+<a class="home" href="index.html"><svg class="mark" viewBox="0 0 48 48" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 3a21 21 0 0 1 21 21" stroke="#5ff2d6"/><path d="M45 24a17.5 17.5 0 0 1-35 0" stroke="#7c5cff"/><path d="M10 24a13.5 13.5 0 0 1 27 0" stroke="#ff6fae"/><path d="M37 24a10 10 0 0 1-20 0" stroke="#7c5cff"/><path d="M24 17l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd48a" stroke="none"/></svg><b>NOVA VORTEX</b></a>
+<nav id="nav"><a href="index.html">الرئيسية</a><a href="index.html#ranks">الرتب</a><a href="index.html#store">المتجر</a><a href="Bank.html">البنك</a></nav>
+<button class="purse" type="button" id="account">دخول</button>
+<button class="menu" id="menu" aria-label="القائمة" aria-expanded="false"><span></span><span></span><span></span></button>
+</div>
+</header>
+<main>
+<section class="hero">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="wrap copy">
+<h1 dir="ltr"><span>NOVA</span><span>VORTEX</span></h1>
+<p>ادخلي الدوامة. رتب تترقين فيها، فعاليات تتنافسين عليها، ومتجر تصرفين فيه رصيدك.</p>
+<div class="actions"><a class="btn" href="#store">تسوقي من المتجر</a><a class="btn line" href="Bank.html">افتحي البنك</a></div>
+</div>
+</section>
+<div class="ticker" aria-hidden="true"><div id="ticker"></div></div>
+<section class="wrap news">
+<h2>وش ينزل في النقابة</h2>
+<ul>
+<li><i>🏆</i><div><h3>نتائج الفعاليات</h3><p>مين فازت ومين تصدرت، أول بأول.</p></div></li>
+<li><i>⚔️</i><div><h3>الترقيات والإعفاءات</h3><p>كل تغيير في الرتب معلن للكل.</p></div></li>
+<li><i>💐</i><div><h3>التكريمات اليومية</h3><p>تعبك ينشاف، وكل يوم له نجماته.</p></div></li>
+<li><i>🏷️</i><div><h3>تغيير الألقاب</h3><p>لقبك الجديد ينعلن بعد الشراء.</p></div></li>
+</ul>
+</section>
+<section class="wrap" id="ranks">
+<h2>سلم الرتب</h2>
+<p class="note">اضغطي على أي رتبة عشان تشوفين صاحبتها.</p>
+<div class="tabs" id="tabs"></div>
+<ol class="ladder" id="rankList"></ol>
+</section>
+<section class="wrap" id="store">
+<h2>متجر النقابة</h2>
+<div class="tools"><div class="tabs" id="cats"></div><input id="search" type="search" placeholder="دوري على منتج" aria-label="دوري على منتج"></div>
+<div class="grid" id="items"></div>
+<p id="none" hidden>ما فيه منتج بهذا الاسم، جربي كلمة ثانية.</p>
+</section>
+</main>
+<dialog id="box">
+<form id="form">
+<i id="icon"></i>
+<h2 id="name"></h2>
+<p id="desc"></p>
+<div id="fields"></div>
+<p class="sum">السعر <b id="price"></b></p>
+<p class="sum" id="afterRow">رصيدك بعد الشراء <b id="after"></b></p>
+<p id="msg" role="alert"></p>
+<div class="actions"><button class="btn" type="submit" id="buy">تأكيد الشراء</button><button class="btn line" type="button" id="cancel">إلغاء</button></div>
+</form>
+</dialog>
+<footer>
+<div class="wrap foot">
+<div><div class="home"><svg class="mark" viewBox="0 0 48 48" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 3a21 21 0 0 1 21 21" stroke="#5ff2d6"/><path d="M45 24a17.5 17.5 0 0 1-35 0" stroke="#7c5cff"/><path d="M10 24a13.5 13.5 0 0 1 27 0" stroke="#ff6fae"/><path d="M37 24a10 10 0 0 1-20 0" stroke="#7c5cff"/><path d="M24 17l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd48a" stroke="none"/></svg><b>NOVA VORTEX</b></div><p>نقابة أنمي للبنات، فعالياتها ورتبها ومتجرها وبنكها في مكان واحد.</p></div>
+<div><h3>الموقع</h3><a href="index.html#ranks">الرتب</a><a href="index.html#store">المتجر</a><a href="Bank.html">البنك</a><a href="Admin.html">لوحة الأونر</a></div>
+<div><h3>الحقوق</h3><p>حقوق النقابة: NOVA VORTEX</p><p>تصميم الموقع وحقوقه: مريم 🪷</p></div>
+</div>
+<p class="wrap legal">© 2026 NOVA VORTEX. جميع الحقوق محفوظة.</p>
+</footer>
+<div id="toast" role="status"></div>
+<dialog id="visitBox"><h2>اسمك جاهز 🪪</h2><p>انسخيه وحطيه:</p><p id="visitName"></p><div class="actions"><button class="btn" type="button" id="copy">انسخي</button><button class="btn line" type="button" id="closeVisit">إغلاق</button></div></dialog>
+<dialog id="login"><form id="loginForm">
+<div class="orbit" aria-hidden="true"></div>
+<h2>تسجيل الدخول</h2>
+<p>لازم تسجلين عشان تدخلين النقابة.</p>
+<label>لقبك<input name="title" required maxlength="30"></label>
+<label>الرمز السري<input name="code" type="password" required maxlength="20" inputmode="numeric"></label>
+<p class="err" role="alert"></p>
+<div class="actions"><button class="btn">دخول</button></div>
+<a class="owner" href="Admin.html">أنا الأونر</a>
+</form></dialog>
+<script type="module" src="System.js"></script>
+</body>
+</html>
