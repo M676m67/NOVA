@@ -1,1 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة الأونر</title>
+<meta name="claude:search" content="موقع نقابة NOVA VORTEX للأنمي: متجر كروت وبنك للأعضاء بتصميم فضائي. تشترين من المتجر وتشوفين الرصيد والعمليات في البنك..">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="top">
+<div class="bar wrap">
+<a class="home" href="index.html"><svg class="mark" viewBox="0 0 48 48" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 3a21 21 0 0 1 21 21" stroke="#5ff2d6"/><path d="M45 24a17.5 17.5 0 0 1-35 0" stroke="#7c5cff"/><path d="M10 24a13.5 13.5 0 0 1 27 0" stroke="#ff6fae"/><path d="M37 24a10 10 0 0 1-20 0" stroke="#7c5cff"/><path d="M24 17l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd48a" stroke="none"/></svg><b>NOVA VORTEX</b></a>
+<nav id="nav"><a href="index.html">الرئيسية</a><a href="index.html#ranks">الرتب</a><a href="index.html#store">المتجر</a><a href="Bank.html">البنك</a></nav>
+<button class="purse" type="button" id="account">دخول</button>
+<button class="menu" id="menu" aria-label="القائمة" aria-expanded="false"><span></span><span></span><span></span></button>
+</div>
+</header>
+<main class="wrap admin">
+<h1>لوحة الأونر</h1>
+<form id="gate"><label>رمز الأونر<input name="ownerCode" type="password" required></label><button class="btn">افتحي اللوحة</button></form>
+<div id="panel" hidden>
+<button type="button" id="bell" aria-label="إشعارات العضوات" aria-expanded="false">🔔<b id="badge" hidden></b></button>
+<div id="feedBox" hidden><h2>وش صار في النقابة</h2><ul id="feed"></ul></div>
+<form data-action="addMember"><h3>إضافة عضوة</h3><input name="title" placeholder="اللقب" required maxlength="30"><input name="code" placeholder="رمز سري (4 أرقام أو أكثر)" required minlength="4" maxlength="20"><select name="rank"></select><input name="coins" type="number" placeholder="الرصيد" value="0"><button class="btn">أضيفي</button></form>
+<form data-action="coins"><h3>عملات</h3><input name="title" placeholder="اللقب" required><input name="amount" type="number" placeholder="مثلاً 100 أو -50" required><button class="btn">نفذي</button></form>
+<form data-action="warn"><h3>إنذار</h3><input name="title" placeholder="اللقب" required><button class="btn">أعطيها إنذار</button></form>
+<form data-action="setRank"><h3>تغيير رتبة</h3><input name="title" placeholder="اللقب" required><select name="rank"></select><button class="btn">غيري الرتبة</button></form>
+<form data-action="kickTemp"><h3>طرد مؤقت</h3><input name="title" placeholder="اللقب" required><input name="amount" type="number" min="1" placeholder="المدة" required><select name="unit"><option value="hours">ساعات</option><option value="days" selected>أيام</option></select><input name="reason" placeholder="سبب الطرد" required maxlength="200"><button class="btn">اطرديها مؤقتاً</button></form>
+<form data-action="kickPerm"><h3>طرد مؤبد</h3><input name="title" placeholder="اللقب" required><input name="reason" placeholder="سبب الطرد" required maxlength="200"><button class="btn danger">طرد مؤبد</button></form>
+<form data-action="unban"><h3>فك الطرد</h3><input name="title" placeholder="اللقب" required><button class="btn line">رجعيها</button></form>
+<h2>العضوات</h2><ul id="members"></ul>
+</div>
+</main>
+<footer>
+<div class="wrap foot">
+<div><div class="home"><svg class="mark" viewBox="0 0 48 48" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M24 3a21 21 0 0 1 21 21" stroke="#5ff2d6"/><path d="M45 24a17.5 17.5 0 0 1-35 0" stroke="#7c5cff"/><path d="M10 24a13.5 13.5 0 0 1 27 0" stroke="#ff6fae"/><path d="M37 24a10 10 0 0 1-20 0" stroke="#7c5cff"/><path d="M24 17l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd48a" stroke="none"/></svg><b>NOVA VORTEX</b></div><p>نقابة أنمي للبنات، فعالياتها ورتبها ومتجرها وبنكها في مكان واحد.</p></div>
+<div><h3>الموقع</h3><a href="index.html#ranks">الرتب</a><a href="index.html#store">المتجر</a><a href="Bank.html">البنك</a><a href="Admin.html">لوحة الأونر</a></div>
+<div><h3>الحقوق</h3><p>حقوق النقابة: NOVA VORTEX</p><p>تصميم الموقع وحقوقه: مريم 🪷</p></div>
+</div>
+<p class="wrap legal">© 2026 NOVA VORTEX. جميع الحقوق محفوظة.</p>
+</footer>
+<div id="toast" role="status"></div>
+<dialog id="visitBox"><h2>اسمك جاهز 🪪</h2><p>انسخيه وحطيه:</p><p id="visitName"></p><div class="actions"><button class="btn" type="button" id="copy">انسخي</button><button class="btn line" type="button" id="closeVisit">إغلاق</button></div></dialog>
+<dialog id="login"><form id="loginForm">
+<div class="orbit" aria-hidden="true"></div>
+<h2>تسجيل الدخول</h2>
+<p>لازم تسجلين عشان تدخلين النقابة.</p>
+<label>لقبك<input name="title" required maxlength="30"></label>
+<label>الرمز السري<input name="code" type="password" required maxlength="20" inputmode="numeric"></label>
+<p class="err" role="alert"></p>
+<div class="actions"><button class="btn">دخول</button></div>
+<a class="owner" href="Admin.html">أنا الأونر</a>
+</form></dialog>
+<script type="module" src="System.js"></script>
+<script type="module" src="Admin.js"></script>
+</body>
+</html>
 
