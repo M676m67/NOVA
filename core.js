@@ -44,6 +44,16 @@ if(action==='me'||action==='buy'||action==='roster'){
 const m=state.members.find(x=>x.id===state.sessions[req.token])
 if(!m)fail('سجلي دخولك أول')
 if(banned(m))fail(banText(m.ban))
+if(action==='changeCode'){
+const m=state.members.find(x=>x.id===state.sessions[req.token])
+if(!m)fail('سجلي دخولك أول')
+if(m.code!==env.hash(String(req.oldCode)))fail('الرمز القديم غلط')
+const code=text(req.newCode,4,20,'الرمز الجديد')
+m.code=env.hash(code)
+for(const t of Object.keys(state.sessions))if(state.sessions[t]===m.id&&t!==req.token)delete state.sessions[t]
+state.log.unshift({member:m.id,text:'غيرتي رمزك السري',cost:0,time:Date.now()})
+return {ok:true}
+}
 if(action==='roster')return {members:state.members.filter(x=>!banned(x)).map(x=>({title:x.title,rank:x.rank}))}
 if(action==='me')return {...view(state,m),log:state.log.filter(x=>x.member===m.id).slice(0,50)}
 const p=env.products.find(x=>x.id===req.product)
@@ -98,6 +108,10 @@ const amount=Math.trunc(Number(req.amount))
 if(!amount)fail('اكتبي المبلغ')
 m.coins=Math.max(0,m.coins+amount)
 note(m,'تعديل رصيد: '+amount)
+}else if(action==='resetCode'){
+m.code=env.hash(text(req.code,4,20,'الرمز'))
+for(const t of Object.keys(state.sessions))if(state.sessions[t]===m.id)delete state.sessions[t]
+note(m,'الأونر غير رمزك السري')
 }else if(action==='warn'){
 m.warnings++
 note(m,'إنذار جديد')
@@ -121,5 +135,4 @@ delete m.ban
 note(m,'انفك الطرد')
 }else fail('طلب غير معروف')
 return {ok:true}
-                                   }
-  
+}
