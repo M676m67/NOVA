@@ -40,7 +40,7 @@ state.sessions[token]=m.id
 return {token}
 }
 
-if(action==='me'||action==='buy'||action==='roster'){
+if(action==='me'||action==='buy'||action==='roster'||action==='changeCode'){
 const m=state.members.find(x=>x.id===state.sessions[req.token])
 if(!m)fail('سجلي دخولك أول')
 if(banned(m))fail(banText(m.ban))
