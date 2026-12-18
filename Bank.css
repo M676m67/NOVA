@@ -18,6 +18,8 @@
 @keyframes flip{from{opacity:0;rotate:y 90deg}}
 .vault::before{content:"";position:absolute;inset:-60% auto -60% 0;width:30%;background:linear-gradient(90deg,transparent,#ffffff40,transparent);rotate:20deg;animation:sweep 4.5s ease-in-out infinite}
 @keyframes sweep{0%,55%{translate:-160% 0}100%{translate:480% 0}}
+.codebox{display:grid;gap:10px;max-width:420px;margin-block:12px 40px}
+.codebox input{background:var(--panel);color:var(--star);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit}
 .holds{margin-block:12px 40px}
 .ranks.holds li:first-child{grid-column:auto;font-size:1rem}
 #log li{animation:enter .5s calc(var(--n)*.06s) backwards}
