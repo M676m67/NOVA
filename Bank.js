@@ -1,4 +1,4 @@
-import {$,onMe,tilt,countUp} from './System.js'
+import {$,onMe,tilt,countUp,api,toast,store} from './System.js'
 
 tilt($('vault'),10)
 onMe(me=>{
@@ -25,3 +25,12 @@ li.style.setProperty('--n',Math.min(log.indexOf(x),10))
 return li
 }))
 })
+
+$('codeForm').onsubmit=async e=>{
+e.preventDefault()
+try{
+await api('changeCode',Object.fromEntries(new FormData(e.target)))
+e.target.reset()
+toast('انغير رمزك ✅')
+}catch(err){toast(err.message)}
+}
