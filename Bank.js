@@ -1,117 +1,111 @@
+import {$,onMe,tilt,countUp,api,toast,refresh} from './System.js'
 
-import {$,onMe,tilt,countUp,api,toast,store,refresh} from './System.js'
+const el=(tag,cls,txt)=>{
+const e=document.createElement(tag)
+if(cls)e.className=cls
+if(txt!==undefined)e.textContent=txt
+return e
+}
 
-const sure=title=>new Promise(done=>{
-const box=document.createElement('dialog'),icon=document.createElement('i'),head=document.createElement('h2'),text=document.createElement('p'),warn=document.createElement('p'),row=document.createElement('div'),yes=document.createElement('button'),no=document.createElement('button')
-box.className='sure'
-icon.textContent='🔓'
-head.textContent='إلغاء الحجز'
-text.textContent='تبين تلغين حجز «'+title+'»؟ يصير اللقب متاح للكل.'
-warn.className='warn'
-warn.textContent='الفلوس اللي دفعتيها ما ترجع.'
-row.className='actions'
-yes.type='button'
-yes.className='btn danger'
-yes.textContent='إيه، ألغي الحجز'
-no.type='button'
-no.className='btn line'
-no.textContent='لا، خليه'
-row.append(yes,no)
-box.append(icon,head,text,warn,row)
+const left=t=>{
+const h=Math.max(1,Math.ceil((t-Date.now())/3600000)),d=Math.floor(h/24)
+return d?d+' يوم'+(h%24?' و '+(h%24)+' ساعة':''):h+' ساعة'
+}
+
+const ask=({icon,title,text,warn,yes,no,danger})=>new Promise(done=>{
+const box=el('dialog','sure'),row=el('div','actions'),ok=el('button',danger?'btn danger':'btn',yes),cancel=el('button','btn line',no)
+ok.type='button'
+cancel.type='button'
+row.append(ok,cancel)
+box.append(el('i','',icon),el('h2','',title),el('p','',text))
+if(warn)box.append(el('p','warn',warn))
+box.append(row)
 document.body.append(box)
 const end=v=>{
 box.classList.add('out')
 setTimeout(()=>{box.close();box.remove();done(v)},220)
 }
-yes.onclick=()=>end(true)
-no.onclick=()=>end(false)
+ok.onclick=()=>end(true)
+cancel.onclick=()=>end(false)
 box.oncancel=e=>{e.preventDefault();end(false)}
 box.onclick=e=>{if(e.target===box)end(false)}
 box.showModal()
 })
 
-async function loadRequests(){
-const old=$('swapRequests')
-if(old)old.remove()
-
-if(!store.get('novaToken'))return
-
+const act=(li,label,cls,run)=>{
+const b=el('button',cls,label)
+b.type='button'
+b.onclick=async()=>{
+b.disabled=true
 try{
-const data=await api('inbox')
-const panel=document.createElement('section')
-panel.id='swapRequests'
-panel.className='swap-requests'
-
-const heading=document.createElement('h2')
-heading.textContent='طلبات البنك'
-panel.append(heading)
-
-const swaps=data.swaps||[]
-
-if(!swaps.length){
-const empty=document.createElement('p')
-empty.textContent='🌙 ما عندك طلبات تبديل ألقاب معلقة'
-panel.append(empty)
+const msg=await run()
+if(msg===false){
+b.disabled=false
+return
 }
-
-for(const item of swaps){
-const card=document.createElement('article')
-const info=document.createElement('p')
-const accept=document.createElement('button')
-const reject=document.createElement('button')
-
-card.className='swap-request'
-info.textContent=item.from+' تطلب تبديل لقبها معك.'
-accept.type='button'
-reject.type='button'
-accept.className='btn'
-reject.className='btn line'
-accept.textContent='موافقة'
-reject.textContent='رفض'
-
-const respond=async value=>{
-accept.disabled=true
-reject.disabled=true
-try{
-await api('swapReply',{id:item.id,accept:value})
-toast(value?'تمت الموافقة على التبديل':'تم رفض الطلب')
-await refresh()
-await loadRequests()
+li.classList.add('gone')
+toast(msg||'تم ✅')
+setTimeout(refresh,650)
 }catch(err){
 toast(err.message)
-accept.disabled=false
-reject.disabled=false
+b.disabled=false
 }
 }
-
-accept.onclick=()=>respond(true)
-reject.onclick=()=>respond(false)
-
-card.append(info,accept,reject)
-panel.append(card)
+return b
 }
 
-;(data.outgoing||[]).forEach(item=>{
-const line=document.createElement('p')
-line.textContent=item.status==='pending'
-?'طلبك لتبديل الألقاب مع '+item.other+' بانتظار الموافقة'
-:'تبديل الألقاب نشط حتى '+new Date(item.until).toLocaleString('ar-EG')
-panel.append(line)
-})
-
-if(data.transfer?.status==='monthly'){
-const line=document.createElement('p')
-line.textContent='انتقالك الشهري إلى '+data.transfer.branch+'، موعد العودة '+new Date(data.transfer.returnAt).toLocaleString('ar-EG')
-panel.append(line)
+const card=(i,icon,title,subs,buttons=[])=>{
+const li=el('li'),mark=el('span','lock',icon),info=el('div')
+li.style.setProperty('--n',i)
+info.append(el('b','',title),...subs.map(t=>el('small','',t)))
+li.append(mark,info)
+const made=buttons.map(([label,cls,run])=>act(li,label,cls,run))
+if(made.length===1)li.append(made[0])
+if(made.length>1){
+const row=el('div','acts')
+row.append(...made)
+li.append(row)
+}
+return li
 }
 
-const history=$('log')
-if(history)history.before(panel)
-else document.querySelector('main')?.append(panel)
+const holdCard=(t,i)=>card(i,'🔒',t,['محجوز لك'],[['إلغاء الحجز','unhold',async()=>{
+const yes=await ask({icon:'🔓',title:'إلغاء الحجز',text:'تبين تلغين حجز «'+t+'»؟ يصير اللقب متاح للكل.',warn:'الفلوس اللي دفعتيها ما ترجع.',yes:'إيه، ألغي الحجز',no:'لا، خليه',danger:true})
+if(!yes)return false
+return (await api('unreserve',{title:t})).message
+}]])
 
-}catch(err){
-toast(err.message)
+const requestCards=me=>{
+const {incoming=[],outgoing=[],active=[]}=me.swaps||{}
+const cards=[]
+for(const s of incoming){
+cards.push(card(cards.length,'🔄',s.who+' تبي تبدل لقبها معك',['تصيرين «'+s.theirs+'» وهي تصير «'+s.mine+'» لمدة 3 أيام','ينتهي الطلب بعد '+left(s.until)],[
+['موافقة','okbtn',async()=>{
+const yes=await ask({icon:'🔄',title:'قبول التبديل',text:'لقبك يصير «'+s.theirs+'» ولقبها يصير «'+s.mine+'» لمدة 3 أيام، وبعدها يرجع كل لقب لصاحبته.',yes:'إيه، وافقي',no:'لا'})
+if(!yes)return false
+return (await api('swapRespond',{id:s.id,accept:true})).message
+}],
+['رفض','unhold',async()=>{
+const yes=await ask({icon:'🚫',title:'رفض الطلب',text:'تبين ترفضين طلب '+s.who+'؟',warn:'فلوسها ترجع لها.',yes:'إيه، ارفضي',no:'لا',danger:true})
+if(!yes)return false
+return (await api('swapRespond',{id:s.id,accept:false})).message
+}]
+]))
 }
+for(const s of outgoing){
+cards.push(card(cards.length,'⏳','طلبك لتبديل اللقب مع '+s.who,['تصيرين «'+s.theirs+'» وهي تصير «'+s.mine+'»','بانتظار موافقتها، ينتهي بعد '+left(s.until)],[
+['إلغاء الطلب','unhold',async()=>{
+const yes=await ask({icon:'⏳',title:'إلغاء الطلب',text:'تبين تلغين طلب التبديل مع '+s.who+'؟',warn:'فلوسك ترجع لك كاملة.',yes:'إيه، ألغي الطلب',no:'لا، خليه',danger:true})
+if(!yes)return false
+return (await api('swapCancel',{id:s.id})).message
+}]
+]))
+}
+for(const s of active){
+cards.push(card(cards.length,'🔄','تبديل ألقاب شغال مع '+s.who,['لقبك الحين «'+s.mine+'»','يرجع لقبك «'+s.original+'» بعد '+left(s.until)]))
+}
+if(me.rare)cards.push(card(cards.length,'💎','لقب نادر: '+me.title,['يرجع لقبك «'+me.rare.from+'» بعد '+left(me.rare.until)]))
+return cards
 }
 
 tilt($('vault'),10)
@@ -123,56 +117,26 @@ $('who').textContent=me?me.title:'سجلي دخولك'
 $('rank').textContent=me?.rank||''
 $('warns').textContent=me?'إنذاراتك: '+me.warnings+'. اضغطي على اسمك فوق للخروج.':'اضغطي «دخول» عشان تشوفين رصيدك.'
 
-$('holds').replaceChildren(...(me?.holds.length?me.holds:[null]).map((t,i)=>{
-const li=document.createElement('li')
-li.style.setProperty('--n',i)
-if(t===null){
-li.className='empty'
-li.textContent='🌙 ما عندك ألقاب محجوزة للحين'
-return li
-}
-const lock=document.createElement('span'),info=document.createElement('div'),name=document.createElement('b'),sub=document.createElement('small'),btn=document.createElement('button')
-lock.className='lock'
-lock.textContent='🔒'
-name.textContent=t
-sub.textContent='محجوز لك'
-info.append(name,sub)
-btn.type='button'
-btn.className='unhold'
-btn.textContent='إلغاء الحجز'
-btn.onclick=async()=>{
-if(!await sure(t))return
-btn.disabled=true
-try{
-await api('unreserve',{title:t})
-lock.textContent='🔓'
-li.classList.add('gone')
-toast('انلغى الحجز ✅')
-setTimeout(refresh,650)
-}catch(err){
-toast(err.message)
-btn.disabled=false
-}
-}
-li.append(lock,info,btn)
-return li
-}))
+const requests=me?requestCards(me):[]
+$('reqBox').hidden=!requests.length
+$('reqs').replaceChildren(...requests)
+
+const holds=me?.holds||[]
+$('holds').replaceChildren(...(holds.length?holds.map(holdCard):[el('li','empty','🌙 ما عندك ألقاب محجوزة للحين')]))
 
 countUp($('spent'),buys.reduce((n,x)=>n+x.cost,0))
-$('count').textContent=log.filter(x=>x.detail).length
+$('count').textContent=log.filter(x=>x.cost>0).length
 
 $('log').replaceChildren(...log.map(x=>{
-const li=document.createElement('li'),info=document.createElement('div'),sub=document.createElement('small'),cost=document.createElement('b')
+const li=el('li'),info=el('div'),sub=el('small'),cost=el('b',x.cost<0?'plus':'')
 const date=new Date(x.time).toLocaleDateString('ar-EG',{day:'numeric',month:'long'})
 sub.textContent=[x.detail,date].filter(Boolean).join('، ')
 info.append(x.text,sub)
-cost.textContent=x.cost?'-'+x.cost+' 🪙':''
+cost.textContent=x.cost>0?'-'+x.cost+' 🪙':x.cost<0?'+'+(-x.cost)+' 🪙':''
 li.append(info,cost)
 li.style.setProperty('--n',Math.min(log.indexOf(x),10))
 return li
 }))
-
-loadRequests()
 })
 
 $('codeForm').onsubmit=async e=>{
