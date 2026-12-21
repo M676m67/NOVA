@@ -43,3 +43,16 @@
 @keyframes sway{50%{rotate:-9deg}}
 @keyframes dissolve{30%{scale:1.04}to{opacity:0;scale:.8;filter:blur(14px);translate:0 -24px}}
 @media (prefers-reduced-motion:reduce){.ranks.holds li,.ranks.holds li::after,.lock{animation:none}}
+
+.sure{text-align:center;border-color:var(--sakura);box-shadow:0 0 70px #ff6fae55}
+.sure i{display:block;font-style:normal;font-size:3.2rem;animation:sway 2.4s ease-in-out infinite}
+.sure p{color:var(--mute)}
+.sure .warn{color:var(--sakura);font-weight:700}
+.sure .actions{display:grid;gap:10px;margin-top:18px}
+.sure .btn.danger{background:var(--sakura);border-color:var(--sakura);color:var(--void);transition:box-shadow .25s,scale .2s}
+.sure .btn.danger:hover{box-shadow:0 0 26px #ff6fae99}
+.sure .btn:active{scale:.96}
+.sure.out{animation:out .22s ease-in forwards}
+@keyframes out{to{opacity:0;scale:.92}}
+.sure .btn{width:100%;font:inherit;font-weight:700;cursor:pointer}
+.sure .btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
