@@ -7,11 +7,20 @@ document.querySelectorAll('[data-balance]').forEach(el=>me?countUp(el,me.coins):
 $('who').textContent=me?me.title:'سجلي دخولك'
 $('rank').textContent=me?.rank||''
 $('warns').textContent=me?'إنذاراتك: '+me.warnings+'. اضغطي على اسمك فوق للخروج.':'اضغطي «دخول» عشان تشوفين رصيدك.'
-$('holds').replaceChildren(...(me?.holds.length?me.holds:['ما عندك ألقاب محجوزة']).map(t=>{
+$('holds').replaceChildren(...(me?.holds.length?me.holds:[null]).map((t,i)=>{
 const li=document.createElement('li')
-li.textContent=t
-if(me?.holds.length){
-const btn=document.createElement('button')
+li.style.setProperty('--n',i)
+if(t===null){
+li.className='empty'
+li.textContent='🌙 ما عندك ألقاب محجوزة للحين'
+return li
+}
+const lock=document.createElement('span'),info=document.createElement('div'),name=document.createElement('b'),sub=document.createElement('small'),btn=document.createElement('button')
+lock.className='lock'
+lock.textContent='🔒'
+name.textContent=t
+sub.textContent='محجوز لك'
+info.append(name,sub)
 btn.type='button'
 btn.className='unhold'
 btn.textContent='إلغاء الحجز'
@@ -20,15 +29,16 @@ if(!confirm('تبين تلغين حجز «'+t+'»؟ الفلوس ما ترجع.'
 btn.disabled=true
 try{
 await api('unreserve',{title:t})
+lock.textContent='🔓'
+li.classList.add('gone')
 toast('انلغى الحجز ✅')
-await refresh()
+setTimeout(refresh,650)
 }catch(err){
 toast(err.message)
 btn.disabled=false
 }
 }
-li.append(btn)
-}
+li.append(lock,info,btn)
 return li
 }))
 countUp($('spent'),buys.reduce((n,x)=>n+x.cost,0))
@@ -50,6 +60,6 @@ e.preventDefault()
 try{
 await api('changeCode',Object.fromEntries(new FormData(e.target)))
 e.target.reset()
-toast('اتغير رمزك ✅')
+toast('انغير رمزك ✅')
 }catch(err){toast(err.message)}
 }
