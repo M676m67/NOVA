@@ -1,3 +1,4 @@
+
 import {$,onMe,tilt,countUp,api,toast,store,refresh} from './System.js'
 
 const sure=title=>new Promise(done=>{
@@ -29,13 +30,99 @@ box.onclick=e=>{if(e.target===box)end(false)}
 box.showModal()
 })
 
+async function loadRequests(){
+const old=$('swapRequests')
+if(old)old.remove()
+
+if(!store.get('novaToken'))return
+
+try{
+const data=await api('inbox')
+const panel=document.createElement('section')
+panel.id='swapRequests'
+panel.className='swap-requests'
+
+const heading=document.createElement('h2')
+heading.textContent='طلبات البنك'
+panel.append(heading)
+
+const swaps=data.swaps||[]
+
+if(!swaps.length){
+const empty=document.createElement('p')
+empty.textContent='🌙 ما عندك طلبات تبديل ألقاب معلقة'
+panel.append(empty)
+}
+
+for(const item of swaps){
+const card=document.createElement('article')
+const info=document.createElement('p')
+const accept=document.createElement('button')
+const reject=document.createElement('button')
+
+card.className='swap-request'
+info.textContent=item.from+' تطلب تبديل لقبها معك.'
+accept.type='button'
+reject.type='button'
+accept.className='btn'
+reject.className='btn line'
+accept.textContent='موافقة'
+reject.textContent='رفض'
+
+const respond=async value=>{
+accept.disabled=true
+reject.disabled=true
+try{
+await api('swapReply',{id:item.id,accept:value})
+toast(value?'تمت الموافقة على التبديل':'تم رفض الطلب')
+await refresh()
+await loadRequests()
+}catch(err){
+toast(err.message)
+accept.disabled=false
+reject.disabled=false
+}
+}
+
+accept.onclick=()=>respond(true)
+reject.onclick=()=>respond(false)
+
+card.append(info,accept,reject)
+panel.append(card)
+}
+
+;(data.outgoing||[]).forEach(item=>{
+const line=document.createElement('p')
+line.textContent=item.status==='pending'
+?'طلبك لتبديل الألقاب مع '+item.other+' بانتظار الموافقة'
+:'تبديل الألقاب نشط حتى '+new Date(item.until).toLocaleString('ar-EG')
+panel.append(line)
+})
+
+if(data.transfer?.status==='monthly'){
+const line=document.createElement('p')
+line.textContent='انتقالك الشهري إلى '+data.transfer.branch+'، موعد العودة '+new Date(data.transfer.returnAt).toLocaleString('ar-EG')
+panel.append(line)
+}
+
+const history=$('log')
+if(history)history.before(panel)
+else document.querySelector('main')?.append(panel)
+
+}catch(err){
+toast(err.message)
+}
+}
+
 tilt($('vault'),10)
+
 onMe(me=>{
 const log=me?.log||[],buys=log.filter(x=>x.cost)
 document.querySelectorAll('[data-balance]').forEach(el=>me?countUp(el,me.coins):el.textContent='…')
 $('who').textContent=me?me.title:'سجلي دخولك'
 $('rank').textContent=me?.rank||''
 $('warns').textContent=me?'إنذاراتك: '+me.warnings+'. اضغطي على اسمك فوق للخروج.':'اضغطي «دخول» عشان تشوفين رصيدك.'
+
 $('holds').replaceChildren(...(me?.holds.length?me.holds:[null]).map((t,i)=>{
 const li=document.createElement('li')
 li.style.setProperty('--n',i)
@@ -70,8 +157,10 @@ btn.disabled=false
 li.append(lock,info,btn)
 return li
 }))
+
 countUp($('spent'),buys.reduce((n,x)=>n+x.cost,0))
 $('count').textContent=log.filter(x=>x.detail).length
+
 $('log').replaceChildren(...log.map(x=>{
 const li=document.createElement('li'),info=document.createElement('div'),sub=document.createElement('small'),cost=document.createElement('b')
 const date=new Date(x.time).toLocaleDateString('ar-EG',{day:'numeric',month:'long'})
@@ -82,6 +171,8 @@ li.append(info,cost)
 li.style.setProperty('--n',Math.min(log.indexOf(x),10))
 return li
 }))
+
+loadRequests()
 })
 
 $('codeForm').onsubmit=async e=>{
