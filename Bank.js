@@ -1,5 +1,34 @@
 import {$,onMe,tilt,countUp,api,toast,store,refresh} from './System.js'
 
+const sure=title=>new Promise(done=>{
+const box=document.createElement('dialog'),icon=document.createElement('i'),head=document.createElement('h2'),text=document.createElement('p'),warn=document.createElement('p'),row=document.createElement('div'),yes=document.createElement('button'),no=document.createElement('button')
+box.className='sure'
+icon.textContent='🔓'
+head.textContent='إلغاء الحجز'
+text.textContent='تبين تلغين حجز «'+title+'»؟ يصير اللقب متاح للكل.'
+warn.className='warn'
+warn.textContent='الفلوس اللي دفعتيها ما ترجع.'
+row.className='actions'
+yes.type='button'
+yes.className='btn danger'
+yes.textContent='إيه، ألغي الحجز'
+no.type='button'
+no.className='btn line'
+no.textContent='لا، خليه'
+row.append(yes,no)
+box.append(icon,head,text,warn,row)
+document.body.append(box)
+const end=v=>{
+box.classList.add('out')
+setTimeout(()=>{box.close();box.remove();done(v)},220)
+}
+yes.onclick=()=>end(true)
+no.onclick=()=>end(false)
+box.oncancel=e=>{e.preventDefault();end(false)}
+box.onclick=e=>{if(e.target===box)end(false)}
+box.showModal()
+})
+
 tilt($('vault'),10)
 onMe(me=>{
 const log=me?.log||[],buys=log.filter(x=>x.cost)
@@ -25,7 +54,7 @@ btn.type='button'
 btn.className='unhold'
 btn.textContent='إلغاء الحجز'
 btn.onclick=async()=>{
-if(!confirm('تبين تلغين حجز «'+t+'»؟ الفلوس ما ترجع.'))return
+if(!await sure(t))return
 btn.disabled=true
 try{
 await api('unreserve',{title:t})
