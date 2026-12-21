@@ -40,7 +40,7 @@ state.sessions[token]=m.id
 return {token}
 }
 
-if(action==='me'||action==='buy'||action==='roster'||action==='changeCode'){
+if(action==='me'||action==='buy'||action==='roster'||action==='changeCode'||action==='unreserve'){
 const m=state.members.find(x=>x.id===state.sessions[req.token])
 if(!m)fail('سجلي دخولك أول')
 if(banned(m))fail(banText(m.ban))
@@ -56,6 +56,13 @@ return {ok:true}
 }
 if(action==='roster')return {members:state.members.filter(x=>!banned(x)).map(x=>({title:x.title,rank:x.rank}))}
 if(action==='me')return {...view(state,m),log:state.log.filter(x=>x.member===m.id).slice(0,50)}
+if(action==='unreserve'){
+const key=clean(req.title),hold=state.reserved.find(r=>r.key===key&&r.owner===m.id)
+if(!hold)fail('هذا اللقب مو محجوز لك')
+state.reserved=state.reserved.filter(r=>r!==hold)
+state.log.unshift({member:m.id,text:'ألغيتي حجز: '+hold.title,cost:0,time:Date.now()})
+return {ok:true}
+}
 const p=env.products.find(x=>x.id===req.product)
 if(!p)fail('المنتج غير موجود')
 if(m.coins<p.price)fail('رصيدك ما يكفي')
