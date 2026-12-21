@@ -1,3 +1,4 @@
+
 export const $=id=>document.getElementById(id)
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches
 const memory={}
@@ -190,7 +191,7 @@ const left=me.coins-p.price
 $('icon').textContent=p.icon
 $('name').textContent=p.name
 $('desc').textContent=p.desc
-$('price').textContent=p.price?p.price+' 🪙':'مجاناً'
+$('price').textContent=p.id==='branch'?'شهري 100,000 🪙 | دائم 300,000 🪙':p.price?p.price+' 🪙':'مجاناً'
 $('after').textContent=left<0?'ما يكفي':left+' 🪙'
 $('buy').disabled=left<0
 $('msg').textContent=left<0?`ينقصك ${-left} 🪙 عشان تشترينه.`:''
