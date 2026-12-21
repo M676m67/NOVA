@@ -34,6 +34,7 @@
 <a class="btn" href="index.html#store">تسوقي من المتجر</a>
 </div>
 </div>
+<div id="reqBox" hidden><h2>طلباتك وحالتك</h2><ul class="ranks holds swaps" id="reqs"></ul></div>
 <h2>الرمز السري</h2>
 <form id="codeForm" class="codebox"><input name="oldCode" type="password" placeholder="الرمز القديم" required maxlength="20"><input name="newCode" type="password" placeholder="الرمز الجديد (4 أو أكثر)" required minlength="4" maxlength="20"><button class="btn">غيري الرمز</button></form>
 <h2>ألقابك المحجوزة</h2>
@@ -50,7 +51,7 @@
 <p class="wrap legal">© 2026 NOVA VORTEX. جميع الحقوق محفوظة.</p>
 </footer>
 <div id="toast" role="status"></div>
-<dialog id="visitBox"><h2>اسمك جاهز 🪪</h2><p>انسخيه وحطيه:</p><p id="visitName"></p><div class="actions"><button class="btn" type="button" id="copy">انسخي</button><button class="btn line" type="button" id="closeVisit">إغلاق</button></div></dialog>
+<dialog id="visitBox"><h2 id="visitTitle">اسمك جاهز 🪪</h2><p id="visitHint">انسخيه وحطيه:</p><p id="visitName"></p><div class="actions"><button class="btn" type="button" id="copy">انسخي</button><button class="btn line" type="button" id="closeVisit">إغلاق</button></div></dialog>
 <dialog id="login"><form id="loginForm">
 <div class="orbit" aria-hidden="true"></div>
 <h2>تسجيل الدخول</h2>
