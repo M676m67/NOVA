@@ -82,6 +82,15 @@ if(b&&textB)note(state,b,textB,0,'',s.a)
 }
 
 function wipeMember(state,m){
+for(const s of state.swaps.filter(x=>x.a===m.id||x.b===m.id)){
+if(s.status==='active'){
+const other=byId(state,s.a===m.id?s.b:s.a)
+if(other)other.title=other.id===s.a?s.aTitle:s.bTitle
+state.swaps=state.swaps.filter(x=>x!==s)
+}else{
+closeSwap(state,s,'انلغى طلب التبديل لأن العضوة انحذفت ورجعت لك فلوسك','',true)
+}
+}
 state.members=state.members.filter(x=>x!==m)
 state.reserved=state.reserved.filter(r=>r.owner!==m.id)
 state.used=state.used.filter(u=>u.owner!==m.id)
@@ -98,6 +107,8 @@ state.members.push({...t.snapshot,away:{branch:t.branch,at:t.startedAt,until:t.r
 }
 delete state.transfers
 delete state.rareTitles
+state.reserved=state.reserved.filter(r=>byId(state,r.owner))
+state.used=state.used.filter(u=>u.owner==='rare'||byId(state,u.owner))
 for(const m of state.members){
 delete m.transferPending
 if(!m.rareTitle)continue
@@ -333,8 +344,21 @@ note(state,m,'انضميتي للنقابة')
 return {ok:true}
 }
 
+if(action==='freeTitle'){
+const key=clean(req.title)
+if(!key)fail('اكتبي اللقب')
+if(state.members.some(x=>clean(x.title)===key||(x.rareFrom&&clean(x.rareFrom)===key)))fail('هذا اللقب مع عضوة حالياً، استخدمي حذف عضوة')
+state.reserved=state.reserved.filter(r=>r.key!==key)
+state.used=state.used.filter(u=>u.key!==key)
+return {ok:true}
+}
+
 const m=find(state,req.title)
 if(!m)fail('ما فيه عضوة بهذا اللقب')
+if(action==='deleteMember'){
+wipeMember(state,m)
+return {ok:true}
+}
 if(action==='coins'){
 const amount=Math.trunc(Number(req.amount))
 if(!amount)fail('اكتبي المبلغ')
