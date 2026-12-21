@@ -24,12 +24,12 @@
 #log li{animation:enter .5s calc(var(--n)*.06s) backwards}
 
 .ranks.holds{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-.ranks.holds li{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;grid-column:auto;padding:16px 18px;border-radius:20px;border:2px solid transparent;font-size:1.05rem;text-align:start;color:var(--star);background:linear-gradient(160deg,#1b1440,var(--panel)) padding-box,conic-gradient(from var(--spin,0deg),var(--gold),var(--ion),var(--sakura),var(--aqua),var(--gold)) border-box;animation:holdIn .8s calc(var(--n)*.14s) cubic-bezier(.2,.8,.2,1) backwards,border 6s linear infinite;transition:translate .3s,box-shadow .3s}
+.ranks.holds li{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:14px;grid-column:auto;padding:16px 18px;border-radius:20px;border:2px solid transparent;font-size:1.05rem;text-align:start;color:var(--star);background:linear-gradient(160deg,#1b1440,var(--panel)) padding-box,conic-gradient(from var(--spin,0deg),var(--gold),var(--ion),var(--sakura),var(--aqua),var(--gold)) border-box;animation:holdIn .8s calc(var(--n)*.14s) cubic-bezier(.2,.8,.2,1) backwards,border 6s linear infinite;transition:translate .3s,box-shadow .3s}
 .ranks.holds li:hover{translate:0 -4px;box-shadow:0 18px 40px #7c5cff44}
 .ranks.holds li::after{content:"";position:absolute;inset:-50% auto -50% 0;width:28%;background:linear-gradient(90deg,transparent,#ffffff26,transparent);rotate:20deg;translate:-200% 0;animation:sweep 5s calc(var(--n)*.6s) ease-in-out infinite;pointer-events:none}
 .ranks.holds li>div{flex:1;min-width:0;line-height:1.5}
 .ranks.holds b{display:block;font-family:"Alexandria",sans-serif;color:var(--gold);overflow-wrap:anywhere}
-.ranks.holds small{color:var(--mute);font-size:.8rem}
+.ranks.holds small{display:block;color:var(--mute);font-size:.8rem}
 .lock{font-size:1.7rem;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#ffd48a1f;border:1px solid #ffd48a55;transform-origin:50% 20%;animation:sway 3.2s ease-in-out infinite}
 .unhold{flex:none;background:#ff6fae1a;color:var(--sakura);border:1px solid #ff6fae66;border-radius:99px;padding:7px 14px;font:600 .82rem "Readex Pro",system-ui,sans-serif;cursor:pointer;transition:background .25s,color .25s,scale .2s,box-shadow .25s}
 .unhold:hover{background:var(--sakura);color:var(--void);box-shadow:0 0 22px #ff6fae88}
@@ -56,3 +56,13 @@
 @keyframes out{to{opacity:0;scale:.92}}
 .sure .btn{width:100%;font:inherit;font-weight:700;cursor:pointer}
 .sure .btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+.acts{flex:1 1 100%;display:flex;gap:10px}
+.acts button{flex:1}
+.okbtn{flex:none;background:#5ff2d61a;color:var(--aqua);border:1px solid #5ff2d666;border-radius:99px;padding:7px 14px;font:600 .82rem "Readex Pro",system-ui,sans-serif;cursor:pointer;transition:background .25s,color .25s,scale .2s,box-shadow .25s}
+.okbtn:hover{background:var(--aqua);color:var(--void);box-shadow:0 0 22px #5ff2d688}
+.okbtn:active{scale:.92}
+.okbtn:disabled{opacity:.5;pointer-events:none}
+#log b.plus{color:var(--aqua)}
+#reqBox h2{margin-top:8px}
+.ranks.holds li>.acts{flex:1 1 100%;margin-top:4px}
