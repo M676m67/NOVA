@@ -1,4 +1,3 @@
-
 export const $=id=>document.getElementById(id)
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches
 const memory={}
@@ -182,24 +181,42 @@ return li
 chips($('tabs'),Object.keys(db.ranks),name=>{group=name;ladder()})
 onMe(ladder)
 
-let current,cat
+const priceText=p=>p.options?'من '+Math.min(...p.options.map(o=>o.price))+' 🪙':p.price?p.price+' 🪙':'مجاناً'
+let current,cat,chosen
 const open=async p=>{
 await refresh()
 if(!me)return $('login').showModal()
 current=p
-const left=me.coins-p.price
+chosen=''
+const options=p.options||[]
+const left=me.coins-(options.length?Math.min(...options.map(o=>o.price)):p.price)
 $('icon').textContent=p.icon
 $('name').textContent=p.name
 $('desc').textContent=p.desc
-$('price').textContent=p.id==='branch'?'شهري 100,000 🪙 | دائم 300,000 🪙':p.price?p.price+' 🪙':'مجاناً'
+$('price').textContent=priceText(p)
 $('after').textContent=left<0?'ما يكفي':left+' 🪙'
 $('buy').disabled=left<0
+$('buy').hidden=options.length>0
+$('priceRow').hidden=options.length>0
+$('afterRow').hidden=options.length>0
+$('opts').replaceChildren(...options.map(o=>{
+const b=document.createElement('button')
+b.type='submit'
+b.className='btn'
+b.textContent=o.label+' — '+o.price+' 🪙'
+b.dataset.price=o.price
+b.disabled=me.coins<o.price
+b.onclick=()=>{chosen=o.id}
+return b
+}))
 $('msg').textContent=left<0?`ينقصك ${-left} 🪙 عشان تشترينه.`:''
 $('fields').replaceChildren(...p.fields.map(f=>{
 const label=document.createElement('label'),input=document.createElement('input')
 input.required=true
-input.maxLength=30
-label.append(f,input)
+const field=typeof f==='string'?{label:f}:f
+input.type=field.type||'text'
+input.maxLength=60
+label.append(field.label,input)
 return label
 }))
 $('box').showModal()
@@ -213,7 +230,7 @@ const card=document.createElement('button')
 card.className='card'
 card.style.setProperty('--tone',p.tone)
 card.style.setProperty('--n',db.products.indexOf(p))
-card.innerHTML=`<i>${p.icon}</i><span><b>${p.name}</b><small>${p.desc}</small><em>${p.price?p.price+' 🪙':'مجاناً'}</em></span>`
+card.innerHTML=`<i>${p.icon}</i><span><b>${p.name}</b><small>${p.desc}</small><em>${priceText(p)}</em></span>`
 card.onclick=()=>open(p)
 tilt(card,16)
 return card
@@ -224,19 +241,24 @@ chips($('cats'),['الكل',...new Set(db.products.map(p=>p.cat))],name=>{cat=na
 
 $('form').onsubmit=async e=>{
 e.preventDefault()
-$('buy').disabled=true
+const lock=v=>[$('buy'),...$('opts').children].forEach(b=>b.disabled=v||!me||me.coins<Number(b.dataset.price||current.price))
+lock(true)
 try{
-const out=await api('buy',{product:current.id,values:[...$('fields').querySelectorAll('input')].map(i=>i.value)})
+const out=await api('buy',{product:current.id,option:chosen,values:[...$('fields').querySelectorAll('input')].map(i=>i.value)})
 $('box').close()
+if(out.leave)store.set('novaToken','')
 await refresh()
 burst()
-toast('تم ✨')
+toast(out.message||'تم ✨')
 if(out.copy){
+$('visitTitle').textContent=out.copyTitle||'اسمك جاهز 🪪'
+$('visitHint').textContent=out.copyHint||'انسخيه وحطيه:'
 $('visitName').textContent=out.copy
+$('copy').textContent='انسخي'
 $('visitBox').showModal()
 }
 }catch(err){$('msg').textContent=err.message}
-$('buy').disabled=false
+lock(false)
 }
 $('cancel').onclick=()=>$('box').close()
 $('closeVisit').onclick=()=>$('visitBox').close()
