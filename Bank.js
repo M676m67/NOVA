@@ -1,188 +1,94 @@
+import {$,onMe,tilt,countUp,api,toast,store,refresh} from './System.js'
 
-import { $, api, me, onMe, refresh, store, toast } from './System.js'
-
-const money = value => Number(value || 0).toLocaleString('en-US')
-
-function renderLog(items = []) {
-  const box = $('history')
-  if (!box) return
-
-  box.replaceChildren()
-
-  if (!items.length) {
-    const empty = document.createElement('p')
-    empty.textContent = 'لا توجد عمليات حتى الآن'
-    box.append(empty)
-    return
-  }
-
-  items.forEach(item => {
-    const row = document.createElement('div')
-    row.className = 'history-item'
-
-    const info = document.createElement('div')
-    const title = document.createElement('b')
-    const detail = document.createElement('small')
-    const amount = document.createElement('strong')
-
-    title.textContent = item.text || 'عملية بنكية'
-    detail.textContent = item.detail || ''
-    amount.textContent = (item.cost ? '-' : '') + money(item.cost || 0) + ' 🪙'
-
-    info.append(title, detail)
-    row.append(info, amount)
-    box.append(row)
-  })
+const sure=title=>new Promise(done=>{
+const box=document.createElement('dialog'),icon=document.createElement('i'),head=document.createElement('h2'),text=document.createElement('p'),warn=document.createElement('p'),row=document.createElement('div'),yes=document.createElement('button'),no=document.createElement('button')
+box.className='sure'
+icon.textContent='🔓'
+head.textContent='إلغاء الحجز'
+text.textContent='تبين تلغين حجز «'+title+'»؟ يصير اللقب متاح للكل.'
+warn.className='warn'
+warn.textContent='الفلوس اللي دفعتيها ما ترجع.'
+row.className='actions'
+yes.type='button'
+yes.className='btn danger'
+yes.textContent='إيه، ألغي الحجز'
+no.type='button'
+no.className='btn line'
+no.textContent='لا، خليه'
+row.append(yes,no)
+box.append(icon,head,text,warn,row)
+document.body.append(box)
+const end=v=>{
+box.classList.add('out')
+setTimeout(()=>{box.close();box.remove();done(v)},220)
 }
-
-function renderInbox(data = {}) {
-  let panel = $('requests')
-
-  if (!panel) {
-    panel = document.createElement('section')
-    panel.id = 'requests'
-    panel.className = 'bank-panel'
-
-    const history = $('history')
-    if (history) history.before(panel)
-    else document.querySelector('main')?.append(panel)
-  }
-
-  panel.replaceChildren()
-
-  const heading = document.createElement('h2')
-  heading.textContent = 'طلبات البنك'
-  panel.append(heading)
-
-  const swaps = data.swaps || []
-
-  if (!swaps.length) {
-    const empty = document.createElement('p')
-    empty.textContent = 'ما عندك طلبات تبديل ألقاب معلقة'
-    panel.append(empty)
-  }
-
-  swaps.forEach(item => {
-    const card = document.createElement('article')
-    card.className = 'request-card'
-
-    const description = document.createElement('p')
-    description.textContent = `${item.from} تطلب تبديل لقبها مع لقبك. الطلب صالح حتى ${new Date(item.expiresAt).toLocaleString('ar-EG')}`
-
-    const accept = document.createElement('button')
-    accept.type = 'button'
-    accept.textContent = 'موافقة'
-
-    const reject = document.createElement('button')
-    reject.type = 'button'
-    reject.textContent = 'رفض'
-
-    accept.onclick = () => reply(item.id, true, accept, reject)
-    reject.onclick = () => reply(item.id, false, accept, reject)
-
-    card.append(description, accept, reject)
-    panel.append(card)
-  })
-
-  if (data.transfer?.status === 'monthly') {
-    const transfer = document.createElement('p')
-    transfer.textContent = `انتقالك الشهري إلى ${data.transfer.branch}. موعد العودة: ${new Date(data.transfer.returnAt).toLocaleString('ar-EG')}`
-    panel.append(transfer)
-  }
-
-  const outgoing = data.outgoing || []
-
-  outgoing.forEach(item => {
-    const line = document.createElement('p')
-    line.textContent = item.status === 'pending'
-      ? `طلبك إلى ${item.other} بانتظار الموافقة`
-      : `تبديل الألقاب نشط حتى ${new Date(item.until).toLocaleString('ar-EG')}`
-    panel.append(line)
-  })
-}
-
-async function reply(id, accept, first, second) {
-  first.disabled = true
-  second.disabled = true
-
-  try {
-    await api('swapReply', { id, accept })
-    toast(accept ? 'تمت الموافقة على التبديل' : 'تم رفض الطلب')
-    await load()
-  } catch (error) {
-    toast(error.message)
-    first.disabled = false
-    second.disabled = false
-  }
-}
-
-async function load() {
-  await refresh()
-
-  if (!me) return
-
-  try {
-    const [profile, inbox] = await Promise.all([
-      api('me'),
-      api('inbox')
-    ])
-
-    const balance = $('balance')
-    const title = $('memberTitle')
-    const rank = $('memberRank')
-
-    if (balance) balance.textContent = money(profile.coins)
-    if (title) title.textContent = profile.title
-    if (rank) rank.textContent = profile.rank
-
-    renderLog(profile.log || [])
-    renderInbox(inbox)
-
-    const rare = $('rareTitle')
-    if (rare) {
-      rare.textContent = profile.rareTitle
-        ? `${profile.rareTitle} — ينتهي ${new Date(profile.rareUntil).toLocaleString('ar-EG')}`
-        : 'لا يوجد لقب نادر نشط'
-    }
-  } catch (error) {
-    toast(error.message)
-  }
-}
-
-const logout = $('logout')
-
-if (logout) {
-  logout.onclick = () => {
-    store.set('novaToken', '')
-    location.href = 'index.html'
-  }
-}
-
-const codeForm = $('codeForm')
-
-if (codeForm) {
-  codeForm.onsubmit = async event => {
-    event.preventDefault()
-
-    const form = new FormData(codeForm)
-
-    try {
-      await api('changeCode', {
-        oldCode: form.get('oldCode'),
-        newCode: form.get('newCode')
-      })
-
-      codeForm.reset()
-      toast('تم تغيير الرمز السري')
-      await load()
-    } catch (error) {
-      toast(error.message)
-    }
-  }
-}
-
-onMe(value => {
-  if (value) load()
+yes.onclick=()=>end(true)
+no.onclick=()=>end(false)
+box.oncancel=e=>{e.preventDefault();end(false)}
+box.onclick=e=>{if(e.target===box)end(false)}
+box.showModal()
 })
 
-load()
+tilt($('vault'),10)
+onMe(me=>{
+const log=me?.log||[],buys=log.filter(x=>x.cost)
+document.querySelectorAll('[data-balance]').forEach(el=>me?countUp(el,me.coins):el.textContent='…')
+$('who').textContent=me?me.title:'سجلي دخولك'
+$('rank').textContent=me?.rank||''
+$('warns').textContent=me?'إنذاراتك: '+me.warnings+'. اضغطي على اسمك فوق للخروج.':'اضغطي «دخول» عشان تشوفين رصيدك.'
+$('holds').replaceChildren(...(me?.holds.length?me.holds:[null]).map((t,i)=>{
+const li=document.createElement('li')
+li.style.setProperty('--n',i)
+if(t===null){
+li.className='empty'
+li.textContent='🌙 ما عندك ألقاب محجوزة للحين'
+return li
+}
+const lock=document.createElement('span'),info=document.createElement('div'),name=document.createElement('b'),sub=document.createElement('small'),btn=document.createElement('button')
+lock.className='lock'
+lock.textContent='🔒'
+name.textContent=t
+sub.textContent='محجوز لك'
+info.append(name,sub)
+btn.type='button'
+btn.className='unhold'
+btn.textContent='إلغاء الحجز'
+btn.onclick=async()=>{
+if(!await sure(t))return
+btn.disabled=true
+try{
+await api('unreserve',{title:t})
+lock.textContent='🔓'
+li.classList.add('gone')
+toast('انلغى الحجز ✅')
+setTimeout(refresh,650)
+}catch(err){
+toast(err.message)
+btn.disabled=false
+}
+}
+li.append(lock,info,btn)
+return li
+}))
+countUp($('spent'),buys.reduce((n,x)=>n+x.cost,0))
+$('count').textContent=log.filter(x=>x.detail).length
+$('log').replaceChildren(...log.map(x=>{
+const li=document.createElement('li'),info=document.createElement('div'),sub=document.createElement('small'),cost=document.createElement('b')
+const date=new Date(x.time).toLocaleDateString('ar-EG',{day:'numeric',month:'long'})
+sub.textContent=[x.detail,date].filter(Boolean).join('، ')
+info.append(x.text,sub)
+cost.textContent=x.cost?'-'+x.cost+' 🪙':''
+li.append(info,cost)
+li.style.setProperty('--n',Math.min(log.indexOf(x),10))
+return li
+}))
+})
+
+$('codeForm').onsubmit=async e=>{
+e.preventDefault()
+try{
+await api('changeCode',Object.fromEntries(new FormData(e.target)))
+e.target.reset()
+toast('انغير رمزك ✅')
+}catch(err){toast(err.message)}
+}
