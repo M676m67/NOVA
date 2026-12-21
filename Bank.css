@@ -23,3 +23,6 @@
 .holds{margin-block:12px 40px}
 .ranks.holds li:first-child{grid-column:auto;font-size:1rem}
 #log li{animation:enter .5s calc(var(--n)*.06s) backwards}
+.holds li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.unhold{background:transparent;color:var(--star);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.unhold:hover{border-color:#ff6fae}
