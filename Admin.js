@@ -1,4 +1,3 @@
-
 import {$,api,db,toast,refresh,store} from './System.js'
 
 let ownerCode=''
@@ -8,39 +7,30 @@ document.querySelectorAll('select[name=rank]').forEach(s=>Object.values(db.ranks
 async function list(){
 const out=await api('list',{ownerCode})
 
-$('returns').replaceChildren(...(out.transfers||[]).map(t=>{
-const li=document.createElement('li')
-const info=document.createElement('span')
-const btn=document.createElement('button')
-
-info.textContent=t.title+' — '+t.branch+' — موعد الرجوع: '+new Date(t.returnAt).toLocaleDateString('ar-EG')
-
+$('returns').replaceChildren(...out.members.filter(m=>m.away).map(m=>{
+const li=document.createElement('li'),info=document.createElement('span'),btn=document.createElement('button')
+info.textContent=m.title+' — '+m.away.branch+' — ترجع: '+new Date(m.away.until).toLocaleDateString('ar-EG')
 btn.type='button'
 btn.className='btn line'
 btn.textContent='رجوع إجباري'
-
 btn.onclick=async()=>{
-if(!confirm('تأكيد إعادة العضوة إلى النقابة الأصلية؟'))return
-
 btn.disabled=true
-
 try{
-await api('forceReturn',{ownerCode,memberId:t.memberId})
+await api('forceReturn',{ownerCode,title:m.title})
 await list()
-toast('تمت إعادة العضوية ✅')
+toast('رجعت العضوة ✅')
 }catch(err){
 toast(err.message)
 btn.disabled=false
 }
 }
-
 li.append(info,btn)
 return li
 }))
 
 $('members').replaceChildren(...out.members.map(m=>{
 const li=document.createElement('li')
-li.textContent=[m.title,m.rank,m.coins+' 🪙','إنذارات '+m.warnings,m.ban].filter(Boolean).join('، ')
+li.textContent=[m.title,m.rank,m.coins+' 🪙','إنذارات '+m.warnings,m.away?'في فرع '+m.away.branch:'',m.rare?'لقب نادر':'',m.ban].filter(Boolean).join('، ')
 if(m.ban)li.className='out'
 return li
 }))
