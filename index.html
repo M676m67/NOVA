@@ -55,9 +55,10 @@
 <h2 id="name"></h2>
 <p id="desc"></p>
 <div id="fields"></div>
-<p class="sum">السعر <b id="price"></b></p>
+<p class="sum" id="priceRow">السعر <b id="price"></b></p>
 <p class="sum" id="afterRow">رصيدك بعد الشراء <b id="after"></b></p>
 <p id="msg" role="alert"></p>
+<div class="opts" id="opts"></div>
 <div class="actions"><button class="btn" type="submit" id="buy">تأكيد الشراء</button><button class="btn line" type="button" id="cancel">إلغاء</button></div>
 </form>
 </dialog>
@@ -70,7 +71,7 @@
 <p class="wrap legal">© 2026 NOVA VORTEX. جميع الحقوق محفوظة.</p>
 </footer>
 <div id="toast" role="status"></div>
-<dialog id="visitBox"><h2>اسمك جاهز 🪪</h2><p>انسخيه وحطيه:</p><p id="visitName"></p><div class="actions"><button class="btn" type="button" id="copy">انسخي</button><button class="btn line" type="button" id="closeVisit">إغلاق</button></div></dialog>
+<dialog id="visitBox"><h2 id="visitTitle">اسمك جاهز 🪪</h2><p id="visitHint">انسخيه وحطيه:</p><p id="visitName"></p><div class="actions"><button class="btn" type="button" id="copy">انسخي</button><button class="btn line" type="button" id="closeVisit">إغلاق</button></div></dialog>
 <dialog id="login"><form id="loginForm">
 <div class="orbit" aria-hidden="true"></div>
 <h2>تسجيل الدخول</h2>
