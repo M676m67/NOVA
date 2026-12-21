@@ -118,7 +118,7 @@ nav.open a:nth-child(4){animation-delay:.18s}
 @keyframes slide{from{opacity:0;translate:30px 0}}
 .btn:active,.card:active{scale:.96}
 .bit{position:fixed;left:50%;top:45%;font-size:1.3rem;pointer-events:none;z-index:20}
-#visitName{text-align:center;font-size:1.4rem;background:var(--void);border-radius:12px;padding:14px;margin-block:12px}
+#visitName{white-space:pre-line;text-align:center;font-size:1.4rem;background:var(--void);border-radius:12px;padding:14px;margin-block:12px}
 #visitBox{text-align:center}
 .btn.danger{background:var(--sakura);border-color:var(--sakura)}
 #members li.out{color:var(--sakura)}
@@ -191,3 +191,8 @@ h2.reveal.in::after{scale:1 1}
 #feed li{padding:10px 0;border-bottom:1px solid var(--line);animation:slide .4s calc(var(--n)*.05s) backwards}
 #feed b{display:block;font-weight:600}
 #feed small{color:var(--mute)}
+
+.opts{display:grid;gap:10px;margin-bottom:10px}
+.opts:empty{display:none}
+.opts .btn{width:100%;font:inherit;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
