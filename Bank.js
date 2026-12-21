@@ -1,4 +1,4 @@
-import {$,onMe,tilt,countUp,api,toast,store} from './System.js'
+import {$,onMe,tilt,countUp,api,toast,store,refresh} from './System.js'
 
 tilt($('vault'),10)
 onMe(me=>{
@@ -10,6 +10,25 @@ $('warns').textContent=me?'إنذاراتك: '+me.warnings+'. اضغطي على 
 $('holds').replaceChildren(...(me?.holds.length?me.holds:['ما عندك ألقاب محجوزة']).map(t=>{
 const li=document.createElement('li')
 li.textContent=t
+if(me?.holds.length){
+const btn=document.createElement('button')
+btn.type='button'
+btn.className='unhold'
+btn.textContent='إلغاء الحجز'
+btn.onclick=async()=>{
+if(!confirm('تبين تلغين حجز «'+t+'»؟ الفلوس ما ترجع.'))return
+btn.disabled=true
+try{
+await api('unreserve',{title:t})
+toast('انلغى الحجز ✅')
+await refresh()
+}catch(err){
+toast(err.message)
+btn.disabled=false
+}
+}
+li.append(btn)
+}
 return li
 }))
 countUp($('spent'),buys.reduce((n,x)=>n+x.cost,0))
@@ -31,6 +50,6 @@ e.preventDefault()
 try{
 await api('changeCode',Object.fromEntries(new FormData(e.target)))
 e.target.reset()
-toast('انغير رمزك ✅')
+toast('اتغير رمزك ✅')
 }catch(err){toast(err.message)}
 }
