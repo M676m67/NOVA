@@ -1,139 +1,386 @@
-
 export const clean=t=>String(t||'').normalize('NFKC').replace(/ࢪ/g,'ر').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase()
+
+const DAY=86400000
+const SWAP_DAYS=3
+const RARE_DAYS=3
+const AWAY_DAYS=30
+
 const fail=m=>{throw new Error(m)}
-const text=(v,min,max,label)=>{const s=String(v??'').trim();if(s.length<min||s.length>max)fail(label+' لازم من '+min+' إلى '+max+' حرف');return s}
-export const fresh=()=>({members:[],reserved:[],used:[],sessions:{},log:[],swaps:[],transfers:[],rareTitles:[]})
-const find=(state,title)=>state.members.find(m=>clean(m.title)===clean(title))
-function freeTitle(state,value,me){
- const title=text(value,2,30,'اللقب'),key=clean(title)
- if(key.length<2)fail('اللقب لازم فيه حروف')
- if(state.reserved.some(r=>r.key===key&&r.owner!==me?.id))fail('هذا اللقب محجوز')
- if(state.members.some(m=>m!==me&&clean(m.title)===key))fail('هذا اللقب مستخدم حالياً')
- if(state.used.some(u=>u.key===key&&u.owner!==me?.id))fail('هذا اللقب انستخدم من قبل')
- return title
+const text=(v,min,max,label)=>{
+const s=String(v??'').trim()
+if(s.length<min||s.length>max)fail(label+' لازم من '+min+' إلى '+max+' حرف')
+return s
 }
+
+export const fresh=()=>({members:[],reserved:[],used:[],swaps:[],sessions:{},log:[]})
+
+const byId=(state,id)=>state.members.find(m=>m.id===id)
+const find=(state,title)=>state.members.find(m=>clean(m.title)===clean(title))
+const findLogin=(state,title)=>{
+const key=clean(title)
+return state.members.find(m=>clean(m.title)===key||(m.rareFrom&&clean(m.rareFrom)===key))
+}
+
 const banned=m=>m.ban&&(m.ban.type==='perm'||m.ban.until>Date.now())?m.ban:null
+const away=m=>m.away&&m.away.until>Date.now()?m.away:null
 const when=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'})
 const banText=b=>(b.type==='perm'?'طرد مؤبد':'طرد مؤقت لين '+when(b.until))+'. السبب: '+b.reason+'. تاريخ الطرد: '+when(b.at)
-const holdsOf=(state,m)=>state.reserved.filter(r=>r.owner===m.id).map(r=>r.title)
-const view=(state,m)=>({title:m.title,rank:m.rank,coins:m.coins,warnings:m.warnings,holds:holdsOf(state,m),ban:banned(m)?banText(m.ban):'',rareTitle:m.rareTitle||'',rareUntil:m.rareUntil||0,branch:m.branch||''})
-function expire(state){
- state.swaps ||= []; state.transfers ||= []; state.rareTitles ||= []
- const now=Date.now()
- for(const s of state.swaps||[]){
-  if(s.status==='active'&&s.revertAt<=now){
-   const a=state.members.find(m=>m.id===s.a),b=state.members.find(m=>m.id===s.b)
-   if(a&&b){a.title=s.aTitle;b.title=s.bTitle;state.log.unshift({member:a.id,text:'انتهت مدة تبديل الألقاب وعاد لقبك الأصلي',cost:0,time:now});state.log.unshift({member:b.id,text:'انتهت مدة تبديل الألقاب وعاد لقبك الأصلي',cost:0,time:now})}
-   s.status='expired'
-  }
-  if(s.status==='pending'&&s.expiresAt<=now){s.status='expired';state.log.unshift({member:s.a,text:'انتهت مهلة طلب تبديل الألقاب',cost:0,time:now})}
- }
- for(const t of state.transfers)if(t.kind==='monthly'&&t.status==='monthly'&&t.returnAt<=now){
-  if(!state.members.some(m=>m.id===t.member))state.members.push({...t.snapshot})
-  t.status='returned';t.returnedAt=now
-  state.log.unshift({member:t.member,text:'انتهت مدة الانتقال الشهري وعادت عضويتك تلقائياً',cost:0,time:now})
- }
- for(const m of state.members)if(m.rareUntil&&m.rareUntil<=now){const r=state.rareTitles.find(x=>x.owner===m.id);if(r&&!state.used.some(u=>u.key===r.key))state.used.push({key:r.key,owner:m.id});state.rareTitles=state.rareTitles.filter(x=>x.owner!==m.id);delete m.rareTitle;delete m.rareUntil}
+const awayText=a=>'انتي الحين في فرع «'+a.branch+'» لين '+when(a.until)+'. إذا تبين ترجعين قبل، كلمي الأونر'
+
+const holdsOf=(state,m)=>state.reserved.filter(r=>r.owner===m.id&&!r.rare).map(r=>r.title)
+const swapOf=(state,m)=>state.swaps.find(s=>s.a===m.id||s.b===m.id)
+const note=(state,m,msg,cost=0,detail='',ref)=>state.log.unshift({member:m.id,text:msg,detail,cost,ref,time:Date.now()})
+const revokeSessions=(state,m)=>{
+for(const t of Object.keys(state.sessions))if(state.sessions[t]===m.id)delete state.sessions[t]
 }
+
+const view=(state,m)=>({
+title:m.title,
+rank:m.rank,
+coins:m.coins,
+warnings:m.warnings,
+holds:holdsOf(state,m),
+ban:banned(m)?banText(m.ban):'',
+away:away(m)||null,
+rare:m.rareUntil>Date.now()?{from:m.rareFrom,until:m.rareUntil}:null
+})
+
+function swapsView(state,m){
+const mine=state.swaps.filter(s=>s.a===m.id||s.b===m.id)
+const other=s=>byId(state,s.a===m.id?s.b:s.a)?.title||''
+return {
+incoming:mine.filter(s=>s.status==='pending'&&s.b===m.id).map(s=>({id:s.id,who:other(s),mine:m.title,theirs:s.aTitle,until:s.expiresAt})),
+outgoing:mine.filter(s=>s.status==='pending'&&s.a===m.id).map(s=>({id:s.id,who:other(s),mine:m.title,theirs:s.bTitle,until:s.expiresAt})),
+active:mine.filter(s=>s.status==='active').map(s=>({id:s.id,who:other(s),mine:m.title,original:s.a===m.id?s.aTitle:s.bTitle,until:s.revertAt}))
+}
+}
+
+function freeTitle(state,value,me){
+const title=text(value,2,30,'اللقب'),key=clean(title)
+if(key.length<2)fail('اللقب لازم فيه حروف')
+if(state.reserved.some(r=>r.key===key&&r.owner!==me?.id))fail('هذا اللقب محجوز')
+if(state.members.some(m=>m!==me&&clean(m.title)===key))fail('هذا اللقب مستخدم حالياً')
+if(state.used.some(u=>u.key===key&&u.owner!==me?.id))fail('هذا اللقب انستخدم من قبل')
+return title
+}
+
+const noRare=m=>{
+if(m.rareUntil>Date.now())fail('عندك لقب نادر شغال، ما تقدرين تاخذين لقب ثاني لين تخلص مدته')
+}
+const noSwap=(state,m)=>{
+if(swapOf(state,m))fail('عندك طلب تبديل قائم، ما تقدرين تغيرين لقبك الحين')
+}
+
+function closeSwap(state,s,textA,textB,refund){
+state.swaps=state.swaps.filter(x=>x!==s)
+const a=byId(state,s.a),b=byId(state,s.b),price=s.price??6000
+if(a){
+if(refund)a.coins+=price
+note(state,a,textA,refund?-price:0,'',s.b)
+}
+if(b&&textB)note(state,b,textB,0,'',s.a)
+}
+
+function wipeMember(state,m){
+state.members=state.members.filter(x=>x!==m)
+state.reserved=state.reserved.filter(r=>r.owner!==m.id)
+state.used=state.used.filter(u=>u.owner!==m.id)
+state.log=state.log.filter(x=>x.member!==m.id&&x.ref!==m.id)
+revokeSessions(state,m)
+}
+
+function migrate(state){
+state.swaps=(state.swaps||[]).filter(s=>s.status==='pending'||s.status==='active')
+for(const t of state.transfers||[]){
+if(t.status==='monthly'&&t.snapshot&&!byId(state,t.member)){
+state.members.push({...t.snapshot,away:{branch:t.branch,at:t.startedAt,until:t.returnAt}})
+}
+}
+delete state.transfers
+delete state.rareTitles
+for(const m of state.members){
+delete m.transferPending
+if(!m.rareTitle)continue
+if(m.rareUntil>Date.now()&&!m.rareFrom){
+state.reserved.push({key:clean(m.title),title:m.title,owner:m.id,rare:true})
+m.rareFrom=m.title
+m.rareKey=clean(m.rareTitle)
+m.title=m.rareTitle
+}else if(!m.rareFrom){
+delete m.rareUntil
+}
+delete m.rareTitle
+}
+}
+
+function expire(state){
+const now=Date.now()
+for(const s of [...state.swaps]){
+if(s.status==='pending'&&now>=s.expiresAt){
+closeSwap(state,s,'انتهت مهلة طلب التبديل (3 أيام) ورجعت لك فلوسك','انتهت مهلة طلب التبديل مع '+s.aTitle,true)
+}else if(s.status==='active'&&now>=s.revertAt){
+const a=byId(state,s.a),b=byId(state,s.b)
+if(a)a.title=s.aTitle
+if(b)b.title=s.bTitle
+closeSwap(state,s,'انتهت مدة التبديل ورجع لقبك «'+s.aTitle+'»','انتهت مدة التبديل ورجع لقبك «'+s.bTitle+'»',false)
+}
+}
+for(const m of state.members){
+if(m.rareUntil&&m.rareUntil<=now){
+state.used.push({key:m.rareKey,owner:'rare'})
+state.reserved=state.reserved.filter(r=>!(r.rare&&r.owner===m.id))
+note(state,m,'انتهت مدة لقبك النادر ورجع لقبك «'+m.rareFrom+'»')
+m.title=m.rareFrom
+delete m.rareFrom
+delete m.rareKey
+delete m.rareUntil
+}
+if(m.away&&m.away.until<=now){
+delete m.away
+note(state,m,'رجعتي للنقابة الأصلية')
+}
+}
+}
+
+function login(state,req,env){
+const m=findLogin(state,req.title)
+if(!m)fail('ما فيه عضوة بهذا اللقب، كلمي الأونر تضيفك')
+if(m.code!==env.hash(String(req.code)))fail('الرمز غلط')
+if(banned(m))fail(banText(m.ban))
+if(away(m))fail(awayText(away(m)))
+const token=env.id()
+state.sessions[token]=m.id
+return {token}
+}
+
+const memberActions={
+changeCode(state,m,req,env){
+if(m.code!==env.hash(String(req.oldCode)))fail('الرمز القديم غلط')
+m.code=env.hash(text(req.newCode,4,20,'الرمز الجديد'))
+for(const t of Object.keys(state.sessions))if(state.sessions[t]===m.id&&t!==req.token)delete state.sessions[t]
+note(state,m,'غيرتي رمزك السري')
+return {ok:true}
+},
+
+roster(state){
+return {members:state.members.filter(x=>!banned(x)&&!away(x)).map(x=>({title:x.title,rank:x.rank}))}
+},
+
+me(state,m){
+return {...view(state,m),swaps:swapsView(state,m),log:state.log.filter(x=>x.member===m.id).slice(0,50)}
+},
+
+unreserve(state,m,req){
+const key=clean(req.title),hold=state.reserved.find(r=>r.key===key&&r.owner===m.id&&!r.rare)
+if(!hold)fail('هذا اللقب مو محجوز لك')
+state.reserved=state.reserved.filter(r=>r!==hold)
+note(state,m,'ألغيتي حجز: '+hold.title)
+return {message:'انلغى الحجز ✅'}
+},
+
+swapRespond(state,m,req){
+const s=state.swaps.find(x=>x.id===req.id&&x.b===m.id&&x.status==='pending')
+if(!s)fail('طلب التبديل مو موجود')
+if(req.accept!==true){
+closeSwap(state,s,m.title+' رفضت طلب التبديل ورجعت لك فلوسك','رفضتي طلب التبديل من '+s.aTitle,true)
+return {message:'انرفض الطلب'}
+}
+const a=byId(state,s.a)
+const stale=!a||banned(a)||away(a)||clean(a.title)!==clean(s.aTitle)||clean(m.title)!==clean(s.bTitle)
+if(stale){
+closeSwap(state,s,'انلغى طلب التبديل لأن أحد اللقبين تغير ورجعت لك فلوسك','انلغى طلب التبديل لأن أحد اللقبين تغير',true)
+return {message:'انلغى الطلب لأن أحد اللقبين تغير'}
+}
+a.title=s.bTitle
+m.title=s.aTitle
+s.status='active'
+s.revertAt=Date.now()+SWAP_DAYS*DAY
+note(state,a,'وافقت على تبديل الألقاب: لقبك الحين «'+a.title+'»',0,'يرجع لقبك «'+s.aTitle+'» بعد '+SWAP_DAYS+' أيام',m.id)
+note(state,m,'تم تبديل الألقاب: لقبك الحين «'+m.title+'»',0,'يرجع لقبك «'+s.bTitle+'» بعد '+SWAP_DAYS+' أيام',a.id)
+return {message:'تم التبديل ✨ لقبك الحين «'+m.title+'»'}
+},
+
+swapCancel(state,m,req){
+const s=state.swaps.find(x=>x.id===req.id&&x.a===m.id&&x.status==='pending')
+if(!s)fail('الطلب مو موجود')
+closeSwap(state,s,'ألغيتي طلب التبديل ورجعت لك فلوسك',s.aTitle+' ألغت طلب التبديل معك',true)
+return {message:'انلغى الطلب ورجعت لك فلوسك'}
+},
+
+buy(state,m,req,env){
+const p=env.products.find(x=>x.id===req.product)
+if(!p||!Object.hasOwn(sellers,p.id))fail('المنتج غير موجود')
+const option=p.options?.find(o=>o.id===req.option)
+if(p.options&&!option)fail('اختاري نوع الانتقال')
+const cost=option?option.price:p.price
+if(m.coins<cost)fail('رصيدك ما يكفي')
+const out=sellers[p.id](state,m,req,{env,p,option,cost})||{}
+if(!out.gone){
+m.coins-=cost
+note(state,m,p.name,cost,out.detail)
+}
+return {copy:out.copy,copyTitle:out.copyTitle,copyHint:out.copyHint,message:out.message,leave:out.leave}
+}
+}
+
+const sellers={
+rename(state,m,req){
+noRare(m)
+noSwap(state,m)
+const title=freeTitle(state,req.values?.[0],m)
+state.used.push({key:clean(m.title),owner:m.id})
+state.reserved=state.reserved.filter(r=>r.key!==clean(title))
+const detail=m.title+' ← '+title
+m.title=title
+return {detail}
+},
+
+reserve(state,m,req){
+noRare(m)
+if(holdsOf(state,m).length>=2)fail('ما تقدرين تحجزين أكثر من لقبين')
+const title=freeTitle(state,req.values?.[0],m),key=clean(title)
+if(key===clean(m.title))fail('هذا لقبك الحالي')
+if(state.reserved.some(r=>r.key===key))fail('حاجزته من قبل')
+state.reserved.push({key,title,owner:m.id})
+return {detail:'حجزت: '+title}
+},
+
+visit(state,m,req){
+return {detail:'زيارة إلى '+text(req.values?.[0],2,40,'اسم المكان')}
+},
+
+tag(state,m){
+const copy=m.title+' ⊰ 𝑵𝑶𝑽𝑨 𝑽𝑶𝒓𝑻𝑬𝒙'
+return {detail:copy,copy,copyTitle:'اسمك جاهز 🪪',copyHint:'انسخيه وحطيه:'}
+},
+
+unwarn(state,m){
+if(!m.warnings)fail('ما عندك إنذارات')
+m.warnings--
+return {detail:'باقي '+m.warnings+' إنذار'}
+},
+
+swap(state,m,req,{env,cost}){
+noRare(m)
+noSwap(state,m)
+const target=find(state,req.values?.[0])
+if(!target)fail('ما فيه عضوة بهذا اللقب')
+if(target===m)fail('هذا لقبك أنتي')
+if(banned(target)||away(target))fail('هذي العضوة مو متاحة الحين')
+if(target.rareUntil>Date.now())fail('هذي العضوة عندها لقب نادر شغال')
+if(swapOf(state,target))fail('هذي العضوة عندها طلب تبديل قائم')
+const now=Date.now()
+state.swaps.push({id:env.id(),a:m.id,b:target.id,aTitle:m.title,bTitle:target.title,status:'pending',price:cost,createdAt:now,expiresAt:now+SWAP_DAYS*DAY})
+note(state,target,m.title+' أرسلت لك طلب تبديل ألقاب',0,'شوفيه في البنك وردي بالموافقة أو الرفض',m.id)
+return {detail:'طلب تبديل مع '+target.title,message:'انرسل الطلب، ننتظر موافقتها ✨'}
+},
+
+rare(state,m,req){
+noRare(m)
+noSwap(state,m)
+const title=text(req.values?.[0],2,30,'اللقب النادر'),key=clean(title)
+if(key.length<2)fail('اللقب لازم فيه حروف')
+const taken=state.members.some(x=>clean(x.title)===key)||state.reserved.some(r=>r.key===key)||state.used.some(u=>u.key===key)
+if(taken)fail('هذا اللقب مستخدم أو محجوز أو انستخدم من قبل')
+state.reserved.push({key:clean(m.title),title:m.title,owner:m.id,rare:true})
+m.rareFrom=m.title
+m.rareKey=key
+m.rareUntil=Date.now()+RARE_DAYS*DAY
+m.title=title
+return {detail:'لقب نادر: '+title+' لمدة '+RARE_DAYS+' أيام',message:'صار لقبك «'+title+'» لمدة '+RARE_DAYS+' أيام 💎'}
+},
+
+branch(state,m,req,{env,option,cost}){
+noRare(m)
+noSwap(state,m)
+const guild=text(req.values?.[0],2,60,'اسم النقابة الجديدة')
+const code=String(req.values?.[1]??'')
+if(m.code!==env.hash(code))fail('الرمز السري غلط')
+const copy=[
+'النقابة الجديدة: '+guild,
+'الاسم: '+m.title,
+'الرمز السري: '+code,
+'الرصيد: '+(m.coins-cost)+' 🪙',
+'الرتبة: '+m.rank,
+'نوع الانتقال: '+option.label
+].join('\n')
+const shown={copy,copyTitle:'بياناتك جاهزة 🌌',copyHint:'انسخيها وحطيها في النقابة الجديدة:',leave:true}
+if(option.id==='permanent'){
+wipeMember(state,m)
+return {...shown,gone:true,message:'تم الانتقال الدائم إلى «'+guild+'» وانحذفت بياناتك من هنا'}
+}
+const now=Date.now()
+m.away={branch:guild,at:now,until:now+AWAY_DAYS*DAY}
+revokeSessions(state,m)
+return {...shown,detail:'انتقال شهري إلى '+guild,message:'انتقلتي إلى «'+guild+'» لمدة شهر'}
+}
+}
+
+function owner(state,req,env){
+if(!env.ownerCode||req.ownerCode!==env.ownerCode)fail('رمز الأونر غلط')
+const {action}=req
+
+if(action==='activity'){
+return {items:state.log.slice(0,100).map(x=>({who:byId(state,x.member)?.title||'',text:x.text,detail:x.detail||'',cost:x.cost,time:x.time}))}
+}
+if(action==='list')return {members:state.members.map(m=>view(state,m)),ranks:env.ranks}
+if(action==='addMember'){
+const title=freeTitle(state,req.title),code=text(req.code,4,20,'الرمز')
+if(!env.ranks.includes(req.rank))fail('الرتبة غير معروفة')
+const m={id:env.id(),title,rank:req.rank,code:env.hash(code),coins:Math.max(0,Math.trunc(Number(req.coins))||0),warnings:0}
+state.members.push(m)
+note(state,m,'انضميتي للنقابة')
+return {ok:true}
+}
+
+const m=find(state,req.title)
+if(!m)fail('ما فيه عضوة بهذا اللقب')
+if(action==='coins'){
+const amount=Math.trunc(Number(req.amount))
+if(!amount)fail('اكتبي المبلغ')
+m.coins=Math.max(0,m.coins+amount)
+note(state,m,'تعديل رصيد: '+amount)
+}else if(action==='resetCode'){
+m.code=env.hash(text(req.code,4,20,'الرمز'))
+revokeSessions(state,m)
+note(state,m,'الأونر غير رمزك السري')
+}else if(action==='warn'){
+m.warnings++
+note(state,m,'إنذار جديد')
+}else if(action==='setRank'){
+if(!env.ranks.includes(req.rank))fail('الرتبة غير معروفة')
+m.rank=req.rank
+note(state,m,'رتبتك الجديدة: '+req.rank)
+}else if(action==='kickTemp'||action==='kickPerm'){
+const reason=text(req.reason,2,200,'السبب')
+let until=0
+if(action==='kickTemp'){
+const amount=Math.trunc(Number(req.amount))
+if(!(amount>0&&amount<=365))fail('المدة لازم من 1 إلى 365')
+until=Date.now()+amount*(req.unit==='hours'?3600000:DAY)
+}
+m.ban={type:until?'temp':'perm',reason,at:Date.now(),until}
+note(state,m,banText(m.ban))
+}else if(action==='unban'){
+if(!m.ban)fail('هي مو مطرودة')
+delete m.ban
+note(state,m,'انفك الطرد')
+}else if(action==='forceReturn'){
+if(!m.away)fail('هي مو في فرع ثاني')
+delete m.away
+note(state,m,'رجعتي للنقابة الأصلية')
+}else fail('طلب غير معروف')
+return {ok:true}
+}
+
 export function handle(state,req,env){
- expire(state)
- const {action}=req,now=Date.now()
- const note=(m,msg,cost=0,detail='')=>state.log.unshift({member:m.id,text:msg,detail,cost,time:now})
- if(action==='login'){
-  const m=find(state,req.title);if(!m)fail('ما فيه عضوة بهذا اللقب، كلمي الأونر تضيفك')
-  if(m.code!==env.hash(String(req.code)))fail('الرمز غلط')
-  if(banned(m))fail(banText(m.ban))
-  if(m.transferPending)fail('عضويتك في انتظار الرجوع من الانتقال الشهري، تواصلي مع الأونر')
-  const token=env.id();state.sessions[token]=m.id;return {token}
- }
- if(['me','buy','roster','changeCode','unreserve','inbox','swapReply'].includes(action)){
-  const m=state.members.find(x=>x.id===state.sessions[req.token]);if(!m)fail('سجلي دخولك أول')
-  if(banned(m))fail(banText(m.ban))
-  if(action==='changeCode'){
-   if(m.code!==env.hash(String(req.oldCode)))fail('الرمز القديم غلط')
-   m.code=env.hash(text(req.newCode,4,20,'الرمز الجديد'))
-   for(const t of Object.keys(state.sessions))if(state.sessions[t]===m.id&&t!==req.token)delete state.sessions[t]
-   note(m,'غيرتي رمزك السري');return {ok:true}
-  }
-  if(action==='roster')return {members:state.members.filter(x=>!banned(x)).map(x=>({title:x.title,rank:x.rank}))}
-  if(action==='me')return {...view(state,m),log:state.log.filter(x=>x.member===m.id).slice(0,50)}
-  if(action==='inbox')return {swaps:(state.swaps||[]).filter(s=>s.b===m.id&&s.status==='pending').map(s=>({id:s.id,from:state.members.find(x=>x.id===s.a)?.title||'عضوة',title:s.aTitle,expiresAt:s.expiresAt})),outgoing:(state.swaps||[]).filter(s=>s.a===m.id&&['pending','active'].includes(s.status)).map(s=>({id:s.id,status:s.status,until:s.revertAt||s.expiresAt,other:state.members.find(x=>x.id===s.b)?.title||''})),transfer:state.transfers.find(t=>t.member===m.id&&t.status==='monthly')||null}
-  if(action==='swapReply'){
-   const s=(state.swaps||[]).find(x=>x.id===req.id&&x.b===m.id&&x.status==='pending');if(!s)fail('طلب التبديل غير متاح')
-   if(req.accept!==true){s.status='declined';note(state.members.find(x=>x.id===s.a),'تم رفض طلب تبديل الألقاب');return {ok:true}}
-   const a=state.members.find(x=>x.id===s.a);if(!a||!m)fail('تعذر العثور على إحدى العضوتين')
-   const at=a.title,bt=m.title;a.title=bt;m.title=at;s.aTitle=at;s.bTitle=bt;s.status='active';s.revertAt=now+3*86400000
-   note(a,'تمت الموافقة على تبديل الألقاب',0,'عاد اللقبان تلقائياً بعد 3 أيام');note(m,'وافقتِ على تبديل الألقاب',0,'عاد اللقبان تلقائياً بعد 3 أيام')
-   return {ok:true}
-  }
-  if(action==='unreserve'){
-   const key=clean(req.title),hold=state.reserved.find(r=>r.key===key&&r.owner===m.id);if(!hold)fail('هذا اللقب مو محجوز لك')
-   state.reserved=state.reserved.filter(r=>r!==hold);note(m,'ألغيتي حجز: '+hold.title);return {ok:true}
-  }
-  const p=env.products.find(x=>x.id===req.product);if(!p)fail('المنتج غير موجود')
-  let cost=p.price,detail='',copy
-  if(p.id==='rename'){
-   const title=freeTitle(state,req.values?.[0],m);state.used.push({key:clean(m.title),owner:m.id});state.reserved=state.reserved.filter(r=>r.key!==clean(title));detail=m.title+' ← '+title;m.title=title
-  }else if(p.id==='reserve'){
-   if(holdsOf(state,m).length>=2)fail('ما تقدرين تحجزين أكثر من لقبين')
-   const title=freeTitle(state,req.values?.[0],m),key=clean(title);if(key===clean(m.title))fail('هذا لقبك الحالي');if(state.reserved.some(r=>r.key===key))fail('حاجزته من قبل')
-   state.reserved.push({key,title,owner:m.id});detail='حجزت: '+title
-  }else if(p.id==='visit'){detail='زيارة إلى '+text(req.values?.[0],2,40,'اسم المكان')
-  }else if(p.id==='tag'){copy=m.title+' ⊰ 𝑵𝑶𝑽𝑨 𝑽𝑶𝒓𝑻𝑬𝒙';detail=copy
-  }else if(p.id==='unwarn'){if(!m.warnings)fail('ما عندك إنذارات');m.warnings--;detail='باقي '+m.warnings+' إنذار'
-  }else if(p.id==='swap'){
-   const target=find(state,req.values?.[0]);if(!target||target.id===m.id)fail('اكتبي لقب عضوة أخرى مسجلة في النقابة')
-   if((state.swaps||[]).some(s=>['pending','active'].includes(s.status)&&(s.a===m.id||s.b===m.id)))fail('لديك طلب تبديل قائم بالفعل')
-   if((state.swaps||[]).some(s=>['pending','active'].includes(s.status)&&(s.a===target.id||s.b===target.id)))fail('العضوة الأخرى لديها طلب تبديل قائم')
-   cost=6000;if(m.coins<cost)fail('رصيدك ما يكفي')
-   state.swaps.push({id:env.id(),a:m.id,b:target.id,aTitle:m.title,bTitle:target.title,status:'pending',createdAt:now,expiresAt:now+3*86400000})
-   m.coins-=cost;note(m,'طلب تبديل ألقاب',cost,'بانتظار موافقة '+target.title);note(target,'وصلك طلب تبديل ألقاب من '+m.title,0,'راجعي البنك للموافقة أو الرفض')
-   return {ok:true,pending:true}
-  }else if(p.id==='rare'){
-   if(m.rareUntil>now)fail('عندك لقب نادر نشط بالفعل')
-   const title=text(req.values?.[0],2,30,'اللقب النادر'),key=clean(title)
-   if(key===clean(m.title)||state.members.some(x=>clean(x.title)===key)||state.reserved.some(x=>x.key===key)||state.used.some(x=>x.key===key)||state.rareTitles.some(x=>x.key===key))fail('هذا اللقب مستخدم أو محجوز أو سبق استخدامه')
-   if(m.coins<2000)fail('رصيدك ما يكفي')
-   cost=2000;m.coins-=cost;m.rareTitle=title;m.rareUntil=now+3*86400000;state.rareTitles.push({key,title,owner:m.id,until:m.rareUntil});detail='لقب نادر: '+title+' لمدة 3 أيام'
-  }else if(p.id==='branch'){
-   const branch=text(req.values?.[0],2,60,'اسم النقابة الجديدة'),kind=clean(req.values?.[1])
-   const monthly=['شهري','شهر','monthly'].includes(kind),permanent=['دائم','للأبد','permanent'].includes(kind)
-   if(!monthly&&!permanent)fail('اكتبي نوع الانتقال: شهري أو دائم')
-   cost=monthly?100000:300000;if(m.coins<cost)fail('رصيدك ما يكفي')
-   m.coins-=cost
-   const payload={name:m.title,rank:m.rank,coins:m.coins,warnings:m.warnings,code:'لا يتم تصدير الرمز السري؛ تواصلي مع الأونر لإنشاء رمز جديد',branch}
-   copy=JSON.stringify(payload,null,2)
-   state.transfers.push({member:m.id,branch,kind:monthly?'monthly':'permanent',status:monthly?'monthly':'completed',startedAt:now,returnAt:monthly?now+30*86400000:0,snapshot:{...m}})
-   state.members=state.members.filter(x=>x.id!==m.id);for(const t of Object.keys(state.sessions))if(state.sessions[t]===m.id)delete state.sessions[t]
-   note(m,'انتقال إلى '+branch,cost,monthly?'انتقال شهري لمدة شهر':'انتقال دائم')
-   return {copy,transfer:true}
-  }else fail('المنتج غير مفعل')
-  if(m.coins<cost)fail('رصيدك ما يكفي')
-  m.coins-=cost;note(m,p.name,cost,detail);return {copy}
- }
- if(!env.ownerCode||req.ownerCode!==env.ownerCode)fail('رمز الأونر غلط')
- if(action==='activity')return {items:state.log.slice(0,100).map(x=>({who:state.members.find(m=>m.id===x.member)?.title||'',text:x.text,detail:x.detail||'',cost:x.cost,time:x.time}))}
- if(action==='list')return {members:state.members.map(m=>view(state,m)),ranks:env.ranks,transfers:(state.transfers||[]).filter(t=>t.kind==='monthly'&&t.status==='monthly').map(t=>({memberId:t.member,title:t.snapshot.title,branch:t.branch,returnAt:t.returnAt}))}
- if(action==='addMember'){
-  const title=freeTitle(state,req.title),code=text(req.code,4,20,'الرمز');if(!env.ranks.includes(req.rank))fail('الرتبة غير معروفة')
-  const m={id:env.id(),title,rank:req.rank,code:env.hash(code),coins:Math.max(0,Math.trunc(Number(req.coins))||0),warnings:0};state.members.push(m);note(m,'انضميتي للنقابة');return {ok:true}
- }
- if(action==='forceReturn'){
-  const t=(state.transfers||[]).find(x=>x.member===req.memberId&&x.kind==='monthly'&&x.status==='monthly');if(!t)fail('لا يوجد انتقال شهري نشط')
-  const old=t.snapshot
-  if(state.members.some(x=>x.id===old.id))fail('العضوية موجودة بالفعل')
-  state.members.push({...old,transferPending:false});t.status='returned';t.returnedAt=now
-  note(state.members[state.members.length-1],'رجعتي للنقابة الأصلية');return {ok:true}
- }
- const m=find(state,req.title);if(!m)fail('ما فيه عضوة بهذا اللقب')
- if(action==='coins'){const amount=Math.trunc(Number(req.amount));if(!amount)fail('اكتبي المبلغ');m.coins=Math.max(0,m.coins+amount);note(m,'تعديل رصيد: '+amount)
- }else if(action==='resetCode'){m.code=env.hash(text(req.code,4,20,'الرمز'));for(const t of Object.keys(state.sessions))if(state.sessions[t]===m.id)delete state.sessions[t];note(m,'الأونر غير رمزك السري')
- }else if(action==='warn'){m.warnings++;note(m,'إنذار جديد')
- }else if(action==='setRank'){if(!env.ranks.includes(req.rank))fail('الرتبة غير معروفة');m.rank=req.rank;note(m,'رتبتك الجديدة: '+req.rank)
- }else if(action==='kickTemp'||action==='kickPerm'){
-  const reason=text(req.reason,2,200,'السبب');let until=0;if(action==='kickTemp'){const amount=Math.trunc(Number(req.amount));if(!(amount>0&&amount<=365))fail('المدة لازم من 1 إلى 365');until=now+amount*(req.unit==='hours'?3600000:86400000)}
-  m.ban={type:until?'temp':'perm',reason,at:now,until};note(m,banText(m.ban))
- }else if(action==='unban'){if(!m.ban)fail('هي مو مطرودة');delete m.ban;note(m,'انفك الطرد')
- }else fail('طلب غير معروف')
- return {ok:true}
+migrate(state)
+expire(state)
+if(req.action==='login')return login(state,req,env)
+if(!Object.hasOwn(memberActions,req.action))return owner(state,req,env)
+const m=byId(state,state.sessions[req.token])
+if(!m)fail('سجلي دخولك أول')
+if(banned(m))fail(banText(m.ban))
+if(away(m))fail(awayText(away(m)))
+return memberActions[req.action](state,m,req,env)
 }
