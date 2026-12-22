@@ -66,3 +66,25 @@
 #log b.plus{color:var(--aqua)}
 #reqBox h2{margin-top:8px}
 .ranks.holds li>.acts{flex:1 1 100%;margin-top:4px}
+
+.vault .chip,.vault .nfc,.vault .pan,.vault .visa{display:none}
+.vault .holder{display:contents}
+.vault[data-tier] .chip{display:block;position:absolute;left:clamp(18px,4vw,32px);top:36%;width:46px;height:35px;border-radius:7px;background:linear-gradient(135deg,#f6d98b,#c99a3a 50%,#f1d27a);box-shadow:inset 0 0 0 1px #0004,0 2px 6px #0003;overflow:hidden}
+.vault[data-tier] .chip::before{content:"";position:absolute;inset:0;background:linear-gradient(#0000 32%,#0005 33%,#0000 35%,#0000 65%,#0005 66%,#0000 68%),linear-gradient(90deg,#0000 32%,#0005 33%,#0000 35%,#0000 65%,#0005 66%,#0000 68%)}
+.vault[data-tier] .nfc{display:block;position:absolute;left:calc(clamp(18px,4vw,32px) + 56px);top:calc(36% + 5px);width:24px;height:24px;opacity:.85}
+.vault[data-tier] .pan{display:flex;justify-content:space-between;align-items:center;font:600 clamp(.78rem,3.2vw,1rem) "Alexandria",sans-serif;letter-spacing:.14em;margin-top:2px}
+.vault[data-tier] .pan span:last-child{font-size:.62rem;letter-spacing:.12em;opacity:.85}
+.vault[data-tier] strong{font-size:clamp(2rem,7vw,3.2rem)}
+.vault[data-tier] .holder{display:grid;gap:2px;font-family:"Alexandria",sans-serif}
+.vault[data-tier] #rank{font-size:.72rem;opacity:.8}
+.vault[data-tier] .visa{display:grid;justify-items:end;gap:1px}
+.vault .visa i{font:italic 900 clamp(1.7rem,6.5vw,2.3rem)/1 "Alexandria",Georgia,serif;letter-spacing:-.02em;text-shadow:0 2px 8px #0004}
+.vault .visa small{font-size:.6rem;letter-spacing:.3em;opacity:.9;margin-inline-end:-.3em}
+.vault[data-tier]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 28%,#ffffff22 42%,#ff6fae22 50%,#5ff2d61f 58%,transparent 72%);background-size:220% 100%;background-position:var(--x) 0;mix-blend-mode:screen}
+.vault[data-tier=classic]{background:radial-gradient(circle at var(--x) var(--y),#ffffff44,transparent 35%),linear-gradient(130deg,#1236a8,#1f6fe0 55%,#12b5c9);box-shadow:0 30px 70px #1f6fe066}
+.vault[data-tier=rose]{background:radial-gradient(circle at var(--x) var(--y),#ffffff55,transparent 35%),linear-gradient(130deg,#8a2a5c,#e0708f 55%,#f3b79a);box-shadow:0 30px 70px #e0708f66}
+.vault[data-tier=emerald]{background:radial-gradient(circle at var(--x) var(--y),#ffffff44,transparent 35%),linear-gradient(130deg,#053d2e,#0f8f63 55%,#6be0a9);box-shadow:0 30px 70px #0f8f6366}
+.vault[data-tier=gold]{color:#2a1c02;background:radial-gradient(circle at var(--x) var(--y),#ffffff77,transparent 35%),linear-gradient(130deg,#7a5410,#d9a82b 45%,#fbe08a 70%,#c9962a);box-shadow:0 30px 70px #d9a82b66}
+.vault[data-tier=platinum]{color:#161c2a;background:radial-gradient(circle at var(--x) var(--y),#ffffff99,transparent 35%),linear-gradient(130deg,#5b6373,#c8ced8 50%,#f4f6fa 70%,#9aa3b2);box-shadow:0 30px 70px #9aa3b266}
+.vault[data-tier=infinite]{border:2px solid transparent;background:radial-gradient(circle at var(--x) var(--y),#ffffff22,transparent 35%),linear-gradient(135deg,#07060f,#1b1236 55%,#090812) padding-box,conic-gradient(from var(--spin,0deg),#7c5cff,#ff6fae,#ffd48a,#5ff2d6,#7c5cff) border-box;box-shadow:0 30px 80px #7c5cff77,0 0 40px #ff6fae33;animation:flip .9s cubic-bezier(.2,.8,.2,1) backwards,border 6s linear infinite}
+@media (prefers-reduced-motion:reduce){.vault[data-tier=infinite]{animation:none}}
