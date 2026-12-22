@@ -144,6 +144,67 @@
       "fields": [
         "اللقب النادر الذي تريدينه"
       ]
+    },
+    {
+      "id": "card",
+      "icon": "💳",
+      "name": "كرت مميز",
+      "desc": "حوّلي كرت البنك لبطاقة Visa بتصميم وألوان حصرية. كل فئة لها ميزة: خصم على مشترياتك أو عائد شهري. وتقدرين ترجعين الكرت وتاخذين 5000.",
+      "price": 0,
+      "cat": "الخدمات",
+      "tone": "#2d6cdf88",
+      "fields": [],
+      "options": [
+        {
+          "id": "classic",
+          "label": "Visa Classic",
+          "price": 15000,
+          "swatch": "linear-gradient(130deg,#1236a8,#1f6fe0 55%,#12b5c9)",
+          "discount": 3,
+          "monthly": 0
+        },
+        {
+          "id": "rose",
+          "label": "Visa Rose",
+          "price": 19000,
+          "swatch": "linear-gradient(130deg,#8a2a5c,#e0708f 55%,#f3b79a)",
+          "discount": 5,
+          "monthly": 600
+        },
+        {
+          "id": "emerald",
+          "label": "Visa Emerald",
+          "price": 25000,
+          "swatch": "linear-gradient(130deg,#053d2e,#0f8f63 55%,#6be0a9)",
+          "discount": 8,
+          "monthly": 300
+        },
+        {
+          "id": "gold",
+          "label": "Visa Gold",
+          "price": 40000,
+          "swatch": "linear-gradient(130deg,#7a5410,#d9a82b 45%,#fbe08a 70%,#c9962a)",
+          "discount": 11,
+          "monthly": 600
+        },
+        {
+          "id": "platinum",
+          "label": "Visa Platinum",
+          "price": 55000,
+          "swatch": "linear-gradient(130deg,#5b6373,#c8ced8 50%,#f4f6fa 70%,#9aa3b2)",
+          "discount": 14,
+          "monthly": 900
+        },
+        {
+          "id": "infinite",
+          "label": "Visa Infinite",
+          "price": 60000,
+          "swatch": "linear-gradient(135deg,#07060f,#2a1a5e 55%,#ff6fae)",
+          "discount": 20,
+          "monthly": 1500
+        }
+      ],
+      "refund": 5000
     }
   ]
 }
