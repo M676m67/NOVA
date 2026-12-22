@@ -18,6 +18,8 @@ return out
 }
 
 export let me=null
+export const perkText=o=>[o.discount?'خصم '+o.discount+'% على مشترياتك':'',o.monthly?'عائد شهري '+o.monthly+' 🪙':''].filter(Boolean).join(' + ')
+const pay=(p,price)=>p.id==='card'?price:Math.round(price*(100-(me?.card?.discount||0))/100)
 let ready=false
 const listeners=[]
 export const onMe=f=>{listeners.push(f);f(me)}
@@ -181,7 +183,11 @@ return li
 chips($('tabs'),Object.keys(db.ranks),name=>{group=name;ladder()})
 onMe(ladder)
 
-const priceText=p=>p.options?'من '+Math.min(...p.options.map(o=>o.price))+' 🪙':p.price?p.price+' 🪙':'مجاناً'
+const priceText=p=>{
+const best=p.options?Math.min(...p.options.map(o=>pay(p,o.price))):pay(p,p.price)
+const off=p.id!=='card'&&me?.card?.discount?' (-'+me.card.discount+'%)':''
+return (p.options?'من ':'')+(best||p.options?best+' 🪙':'مجاناً')+off
+}
 let current,cat,chosen
 const open=async p=>{
 await refresh()
@@ -189,7 +195,7 @@ if(!me)return $('login').showModal()
 current=p
 chosen=''
 const options=p.options||[]
-const left=me.coins-(options.length?Math.min(...options.map(o=>o.price)):p.price)
+const left=me.coins-(options.length?Math.min(...options.map(o=>pay(p,o.price))):pay(p,p.price))
 $('icon').textContent=p.icon
 $('name').textContent=p.name
 $('desc').textContent=p.desc
@@ -203,9 +209,23 @@ $('opts').replaceChildren(...options.map(o=>{
 const b=document.createElement('button')
 b.type='submit'
 b.className='btn'
-b.textContent=o.label+' — '+o.price+' 🪙'
-b.dataset.price=o.price
-b.disabled=me.coins<o.price
+if(o.swatch){
+const sw=document.createElement('i')
+sw.className='swatch'
+sw.style.background=o.swatch
+b.append(sw)
+}
+const own=me.card?.tier===o.id
+b.append(o.label+' — '+pay(p,o.price)+' 🪙'+(own?' ✓ كرتك الحالي':''))
+if(perkText(o)){
+const perk=document.createElement('small')
+perk.className='perk'
+perk.textContent=perkText(o)
+b.append(document.createElement('br'),perk)
+}
+b.dataset.price=pay(p,o.price)
+b.dataset.tier=o.id
+b.disabled=me.coins<pay(p,o.price)||own
 b.onclick=()=>{chosen=o.id}
 return b
 }))
@@ -241,7 +261,7 @@ chips($('cats'),['الكل',...new Set(db.products.map(p=>p.cat))],name=>{cat=na
 
 $('form').onsubmit=async e=>{
 e.preventDefault()
-const lock=v=>[$('buy'),...$('opts').children].forEach(b=>b.disabled=v||!me||me.coins<Number(b.dataset.price||current.price))
+const lock=v=>[$('buy'),...$('opts').children].forEach(b=>b.disabled=v||!me||me.coins<Number(b.dataset.price||current.price)||(!!me.card&&me.card.tier===b.dataset.tier))
 lock(true)
 try{
 const out=await api('buy',{product:current.id,option:chosen,values:[...$('fields').querySelectorAll('input')].map(i=>i.value)})
