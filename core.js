@@ -4,6 +4,7 @@ const DAY=86400000
 const SWAP_DAYS=3
 const RARE_DAYS=3
 const AWAY_DAYS=30
+const PAY_MS=30*DAY
 
 const fail=m=>{throw new Error(m)}
 const text=(v,min,max,label)=>{
@@ -27,9 +28,17 @@ const when=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateSt
 const banText=b=>(b.type==='perm'?'طرد مؤبد':'طرد مؤقت لين '+when(b.until))+'. السبب: '+b.reason+'. تاريخ الطرد: '+when(b.at)
 const awayText=a=>'انتي الحين في فرع «'+a.branch+'» لين '+when(a.until)+'. إذا تبين ترجعين قبل، كلمي الأونر'
 
+const cardRefund=env=>env.products.find(x=>x.id==='card')?.refund??5000
+
+const cardDigits=id=>{
+let h=0
+for(const c of id)h=(h*31+c.charCodeAt(0))>>>0
+return String(h).padStart(4,'0').slice(-4)
+}
+
 const holdsOf=(state,m)=>state.reserved.filter(r=>r.owner===m.id&&!r.rare).map(r=>r.title)
 const swapOf=(state,m)=>state.swaps.find(s=>s.a===m.id||s.b===m.id)
-const note=(state,m,msg,cost=0,detail='',ref)=>state.log.unshift({member:m.id,text:msg,detail,cost,ref,time:Date.now()})
+const note=(state,m,msg,cost=0,detail='',ref,gain=0)=>state.log.unshift({member:m.id,text:msg,detail,cost,gain,ref,time:Date.now()})
 const revokeSessions=(state,m)=>{
 for(const t of Object.keys(state.sessions))if(state.sessions[t]===m.id)delete state.sessions[t]
 }
@@ -42,7 +51,8 @@ warnings:m.warnings,
 holds:holdsOf(state,m),
 ban:banned(m)?banText(m.ban):'',
 away:away(m)||null,
-rare:m.rareUntil>Date.now()?{from:m.rareFrom,until:m.rareUntil}:null
+rare:m.rareUntil>Date.now()?{from:m.rareFrom,until:m.rareUntil}:null,
+card:m.card?{tier:m.card.tier,label:m.card.label,no:m.card.no,since:m.card.since,discount:m.card.discount||0,monthly:m.card.monthly||0,next:m.card.nextPay}:null
 })
 
 function swapsView(state,m){
@@ -153,6 +163,26 @@ note(state,m,'رجعتي للنقابة الأصلية')
 }
 }
 
+function perks(state,env){
+const now=Date.now(),tiers=env.products.find(x=>x.id==='card')?.options||[]
+for(const m of state.members){
+if(!m.card)continue
+const tier=tiers.find(t=>t.id===m.card.tier)
+if(tier){
+m.card.label=tier.label
+m.card.discount=tier.discount||0
+m.card.monthly=tier.monthly||0
+}
+if(!m.card.nextPay)m.card.nextPay=now+PAY_MS
+if(m.card.nextPay>now)continue
+const periods=Math.floor((now-m.card.nextPay)/PAY_MS)+1,paid=Math.min(periods,12)*(m.card.monthly||0)
+m.card.nextPay+=periods*PAY_MS
+if(!paid)continue
+m.coins+=paid
+note(state,m,'عائد كرتك '+m.card.label+(periods>1?' ('+Math.min(periods,12)+' أشهر)':''),0,'',undefined,paid)
+}
+}
+
 function login(state,req,env){
 const m=findLogin(state,req.title)
 if(!m)fail('ما فيه عضوة بهذا اللقب، كلمي الأونر تضيفك')
@@ -177,8 +207,8 @@ roster(state){
 return {members:state.members.filter(x=>!banned(x)&&!away(x)).map(x=>({title:x.title,rank:x.rank}))}
 },
 
-me(state,m){
-return {...view(state,m),swaps:swapsView(state,m),log:state.log.filter(x=>x.member===m.id).slice(0,50)}
+me(state,m,req,env){
+return {...view(state,m),swaps:swapsView(state,m),cardRefund:cardRefund(env),log:state.log.filter(x=>x.member===m.id).slice(0,50)}
 },
 
 unreserve(state,m,req){
@@ -218,12 +248,22 @@ closeSwap(state,s,'ألغيتي طلب التبديل ورجعت لك فلوسك
 return {message:'انلغى الطلب ورجعت لك فلوسك'}
 },
 
+cardReturn(state,m,req,env){
+if(!m.card)fail('ما عندك كرت')
+const refund=cardRefund(env),label=m.card.label
+m.coins+=refund
+delete m.card
+note(state,m,'إرجاع كرت '+label,-refund)
+return {message:'رجعتي الكرت واستلمتي '+refund+' 🪙'}
+},
+
 buy(state,m,req,env){
 const p=env.products.find(x=>x.id===req.product)
 if(!p||!Object.hasOwn(sellers,p.id))fail('المنتج غير موجود')
 const option=p.options?.find(o=>o.id===req.option)
-if(p.options&&!option)fail('اختاري نوع الانتقال')
-const cost=option?option.price:p.price
+if(p.options&&!option)fail('اختاري الخيار اللي تبينه')
+const base=option?option.price:p.price,discount=p.id==='card'?0:(m.card?.discount||0)
+const cost=Math.round(base*(100-discount)/100)
 if(m.coins<cost)fail('رصيدك ما يكفي')
 const out=sellers[p.id](state,m,req,{env,p,option,cost})||{}
 if(!out.gone){
@@ -269,6 +309,12 @@ unwarn(state,m){
 if(!m.warnings)fail('ما عندك إنذارات')
 m.warnings--
 return {detail:'باقي '+m.warnings+' إنذار'}
+},
+
+card(state,m,req,{option}){
+if(m.card?.tier===option.id)fail('عندك هذا الكرت بالفعل')
+m.card={tier:option.id,label:option.label,no:m.card?.no??cardDigits(m.id),since:m.card?.since??Date.now(),nextPay:Date.now()+PAY_MS}
+return {detail:option.label,message:'صار كرتك «'+option.label+'» 💳'}
 },
 
 swap(state,m,req,{env,cost}){
@@ -400,6 +446,7 @@ return {ok:true}
 export function handle(state,req,env){
 migrate(state)
 expire(state)
+perks(state,env)
 if(req.action==='login')return login(state,req,env)
 if(!Object.hasOwn(memberActions,req.action))return owner(state,req,env)
 const m=byId(state,state.sessions[req.token])
