@@ -200,3 +200,13 @@ h2.reveal.in::after{scale:1 1}
 .swatch{display:inline-block;width:34px;height:22px;border-radius:5px;margin-inline-end:10px;vertical-align:middle;border:1px solid #ffffff55}
 
 .opts .btn .perk{display:block;font-weight:500;font-size:.75rem;opacity:.7;margin-top:2px}
+
+#backup{display:inline-flex;align-items:center;gap:.6rem}
+#backup .dl{width:2rem;height:2rem;flex:none;overflow:visible}
+#backup .arrow{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#backup .spark{transform-origin:38px 10.5px;transition:transform .4s,opacity .4s;opacity:.85}
+#backup:hover .arrow,#backup:focus-visible .arrow{transform:translateY(3px)}
+#backup:hover .spark,#backup:focus-visible .spark{transform:scale(1.35) rotate(45deg);opacity:1}
+#backup:disabled .arrow{animation:dlDrop 1s ease-in-out infinite}
+@keyframes dlDrop{0%{transform:translateY(-4px);opacity:0}40%{opacity:1}100%{transform:translateY(6px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#backup .arrow,#backup .spark{transition:none}#backup:disabled .arrow{animation:none}}
