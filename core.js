@@ -378,7 +378,7 @@ if(!env.ownerCode||req.ownerCode!==env.ownerCode)fail('رمز الأونر غل�
 const {action}=req
 
 if(action==='activity'){
-return {items:state.log.slice(0,100).map(x=>({who:byId(state,x.member)?.title||'',text:x.text,detail:x.detail||'',cost:x.cost,time:x.time}))}
+return {items:state.log.slice(0,100).map(x=>({who:byId(state,x.member)?.title||'',text:x.text,detail:x.detail||'',cost:x.cost,gain:x.gain||0,time:x.time}))}
 }
 if(action==='list')return {members:state.members.map(m=>view(state,m)),ranks:env.ranks}
 if(action==='addMember'){
