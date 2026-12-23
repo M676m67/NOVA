@@ -36,6 +36,23 @@ return li
 }))
 }
 
+$('backup').onclick=async()=>{
+$('backup').disabled=true
+try{
+const {state}=await api('backup',{ownerCode})
+const file=new Blob([JSON.stringify(state,null,1)],{type:'application/json'})
+const link=document.createElement('a')
+link.href=URL.createObjectURL(file)
+link.download='nova-backup-'+new Date().toISOString().slice(0,10)+'.json'
+document.body.append(link)
+link.click()
+link.remove()
+setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+toast('نزلت النسخة الاحتياطية ✅')
+}catch(err){toast(err.message)}
+$('backup').disabled=false
+}
+
 $('gate').onsubmit=async e=>{
 e.preventDefault()
 ownerCode=new FormData(e.target).get('ownerCode')
