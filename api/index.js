@@ -23,6 +23,8 @@ await new Promise(r=>setTimeout(r,150))
 throw new Error('الموقع مشغول، جربي مرة ثانية')
 }
 
+const readOnly=new Set(['me','activity','list'])
+
 const env={
 products:db.products,
 ranks:Object.values(db.ranks).flat(),
@@ -39,6 +41,12 @@ const body=typeof req.body==='string'?JSON.parse(req.body):req.body
 const failKey='nova:fail:'+String(req.headers['x-forwarded-for']||'').split(',')[0]
 if(Number(await redis('GET',failKey))>=10)return res.status(429).json({error:'محاولات كثيرة، جربي بعد 10 دقايق'})
 try{
+if(readOnly.has(body.action)){
+const raw=await redis('GET','nova:state')
+const state=raw?JSON.parse(raw):fresh()
+const out=handle(state,body,env)
+if(raw&&JSON.stringify(state)===raw)return res.status(200).json(out)
+}
 const unlock=await lock()
 try{
 const state=JSON.parse(await redis('GET','nova:state'))||fresh()
