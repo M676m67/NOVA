@@ -380,6 +380,7 @@ const {action}=req
 if(action==='activity'){
 return {items:state.log.slice(0,100).map(x=>({who:byId(state,x.member)?.title||'',text:x.text,detail:x.detail||'',cost:x.cost,gain:x.gain||0,time:x.time}))}
 }
+if(action==='backup')return {state:{...state,sessions:{}},time:Date.now()}
 if(action==='list')return {members:state.members.map(m=>view(state,m)),ranks:env.ranks}
 if(action==='addMember'){
 const title=freeTitle(state,req.title),code=text(req.code,4,20,'الرمز')
