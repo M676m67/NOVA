@@ -23,7 +23,7 @@ await new Promise(r=>setTimeout(r,150))
 throw new Error('الموقع مشغول، جربي مرة ثانية')
 }
 
-const readOnly=new Set(['me','activity','list'])
+const readOnly=new Set(['me','activity','list','backup'])
 
 const env={
 products:db.products,
