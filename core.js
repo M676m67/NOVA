@@ -281,6 +281,7 @@ noSwap(state,m)
 const title=freeTitle(state,req.values?.[0],m)
 state.used.push({key:clean(m.title),owner:m.id})
 state.reserved=state.reserved.filter(r=>r.key!==clean(title))
+const detail=m.title+' ← '+titan(title))
 const detail=m.title+' ← '+title
 m.title=title
 return {detail}
@@ -301,7 +302,7 @@ return {detail:'زيارة إلى '+text(req.values?.[0],2,40,'اسم المكا
 },
 
 tag(state,m){
-const copy=m.title+' ⊰ 𝑵𝑶𝑽𝑨 𝑽𝑶𝒓𝑻𝑬𝒙'
+const copy=m.title+' ꒲︪𝑵𝑶𝑽𝑨⊱🪷᮫᮫〪〫᪲ᮬ۫⊰𝑽𝑶𝒓𝑻𝑬𝒙ᵗ᷒ᰰ'
 return {detail:copy,copy,copyTitle:'اسمك جاهز 🪪',copyHint:'انسخيه وحطيه:'}
 },
 
