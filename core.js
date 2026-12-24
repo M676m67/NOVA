@@ -1,3 +1,4 @@
+
 export const clean=t=>String(t||'').normalize('NFKC').replace(/ࢪ/g,'ر').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase()
 
 const DAY=86400000
@@ -281,7 +282,6 @@ noSwap(state,m)
 const title=freeTitle(state,req.values?.[0],m)
 state.used.push({key:clean(m.title),owner:m.id})
 state.reserved=state.reserved.filter(r=>r.key!==clean(title))
-const detail=m.title+' ← '+titan(title))
 const detail=m.title+' ← '+title
 m.title=title
 return {detail}
@@ -302,7 +302,7 @@ return {detail:'زيارة إلى '+text(req.values?.[0],2,40,'اسم المكا
 },
 
 tag(state,m){
-const copy=m.title+' ꒲︪𝑵𝑶𝑽𝑨⊱🪷᮫᮫〪〫᪲ᮬ۫⊰𝑽𝑶𝒓𝑻𝑬𝒙ᵗ᷒ᰰ'
+const copy=m.title+' ⊰ 𝑵𝑶𝑽𝑨 𝑽𝑶𝒓𝑻𝑬𝒙'
 return {detail:copy,copy,copyTitle:'اسمك جاهز 🪪',copyHint:'انسخيه وحطيه:'}
 },
 
