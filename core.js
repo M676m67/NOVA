@@ -407,6 +407,20 @@ if(action==='deleteMember'){
 wipeMember(state,m)
 return {ok:true}
 }
+if(action==='balance'){
+const amount=Math.trunc(Number(req.amount)),mode=req.mode,before=m.coins
+if(!['add','take','set'].includes(mode))fail('اختاري نوع العملية')
+if(!Number.isFinite(amount)||amount<0||(mode!=='set'&&amount<1))fail(mode==='set'?'اكتبي رصيد صحيح':'اكتبي مبلغ أكبر من صفر')
+if(amount>1000000000)fail('المبلغ كبير')
+if(mode==='take'&&amount>before)fail('رصيدها '+before+' بس، ما تقدرين تخصمين أكثر')
+const after=mode==='add'?before+amount:mode==='take'?before-amount:amount
+if(after===before)fail('الرصيد نفسه، ما تغير شي')
+m.coins=after
+if(mode==='add')note(state,m,'الأونر أضاف لك رصيد',0,'رصيدك صار '+after,undefined,amount)
+else if(mode==='take')note(state,m,'الأونر خصم من رصيدك',amount,'رصيدك صار '+after)
+else note(state,m,'الأونر عدل رصيدك',0,'من '+before+' إلى '+after)
+return {ok:true,before,after,msg:m.title+': '+before+' ← '+after+' 🪙'}
+}
 if(action==='coins'){
 const amount=Math.trunc(Number(req.amount))
 if(!amount)fail('اكتبي المبلغ')
