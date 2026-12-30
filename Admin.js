@@ -68,12 +68,12 @@ setInterval(()=>activity().catch(()=>{}),10000)
 document.querySelectorAll('[data-action]').forEach(form=>form.onsubmit=async e=>{
 e.preventDefault()
 try{
-await api(form.dataset.action,{...Object.fromEntries(new FormData(form)),ownerCode})
+const out=await api(form.dataset.action,{...Object.fromEntries(new FormData(form)),ownerCode})
 form.reset()
 await list()
 await activity()
 await refresh()
-toast('تم ✅')
+toast(out&&out.msg?out.msg:'تم ✅')
 }catch(err){toast(err.message)}
 })
 
