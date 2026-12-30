@@ -4,6 +4,80 @@ let ownerCode=''
 
 document.querySelectorAll('select[name=rank]').forEach(s=>Object.values(db.ranks).flat().forEach(r=>s.add(new Option(r,r,r==='عضوة عادية',r==='عضوة عادية'))))
 
+const chevron='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+const tick='<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>'
+
+function fancy(select){
+const label=select.closest('form').querySelector('h3')?.textContent||''
+const btn=document.createElement('button')
+btn.type='button'
+btn.className='pickbtn'
+btn.setAttribute('aria-haspopup','listbox')
+btn.setAttribute('aria-expanded','false')
+const sync=()=>{
+btn.innerHTML=''
+const span=document.createElement('span')
+span.textContent=select.selectedOptions[0]?.textContent||''
+btn.append(span)
+btn.insertAdjacentHTML('beforeend',chevron)
+}
+select.classList.add('native')
+select.tabIndex=-1
+select.after(btn)
+sync()
+select.form.addEventListener('reset',()=>setTimeout(sync))
+btn.onclick=()=>{
+const ov=document.createElement('div')
+ov.className='pickov'
+const sheet=document.createElement('div')
+sheet.className='picksheet'
+sheet.setAttribute('role','listbox')
+sheet.innerHTML='<div class="pickgrip"></div>'
+const title=document.createElement('div')
+title.className='picktitle'
+title.textContent=label
+sheet.append(title)
+const close=()=>{
+btn.setAttribute('aria-expanded','false')
+ov.classList.remove('open')
+removeEventListener('keydown',key)
+setTimeout(()=>ov.remove(),420)
+btn.focus()
+}
+const key=e=>{if(e.key==='Escape')close()}
+for(const o of select.options){
+const row=document.createElement('button')
+row.type='button'
+row.className='pickopt'
+row.setAttribute('role','option')
+row.setAttribute('aria-selected',String(o.value===select.value))
+const t=document.createElement('span')
+t.textContent=o.textContent
+row.append(t)
+row.insertAdjacentHTML('beforeend',tick)
+row.onclick=()=>{
+select.value=o.value
+select.dispatchEvent(new Event('change',{bubbles:true}))
+sync()
+if(navigator.vibrate)navigator.vibrate(8)
+close()
+}
+sheet.append(row)
+}
+ov.append(sheet)
+ov.onclick=e=>{if(e.target===ov)close()}
+document.body.append(ov)
+btn.setAttribute('aria-expanded','true')
+addEventListener('keydown',key)
+requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ov.classList.add('open')
+sheet.querySelector('[aria-selected=true]')?.focus({preventScroll:true})
+}))
+}
+}
+
+document.querySelectorAll('.admin select').forEach(fancy)
+
 async function list(){
 const out=await api('list',{ownerCode})
 
